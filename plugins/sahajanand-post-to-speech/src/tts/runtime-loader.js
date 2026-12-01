@@ -14,10 +14,15 @@ function getSettings() {
 /**
  * Ensure bundled runtime assets are available before browser TTS.
  *
+ * @param {Record<string, unknown>} [settings] Optional runtime settings.
  * @return {Promise<void>}
  */
-export async function ensureRuntimeWasm() {
-	if ( getSettings()?.runtimeWasmInstalled || window.KittenTTSWeb ) {
+export async function ensureRuntimeWasm( settings ) {
+	if (
+		settings?.runtimeWasmInstalled ||
+		getSettings()?.runtimeWasmInstalled ||
+		window.KittenTTSWeb
+	) {
 		return;
 	}
 

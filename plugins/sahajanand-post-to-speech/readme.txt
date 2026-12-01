@@ -1,4 +1,4 @@
-=== Sahajanand Post to Speech ===
+=== Sahajanand Post to Speech - Free Text to Speech Plugin ===
 Contributors: vanpariyar, alkesh7
 Donate link: https://vanpariyar.github.io
 Tags: audio, text-to-speech, gutenberg, speech, blog
