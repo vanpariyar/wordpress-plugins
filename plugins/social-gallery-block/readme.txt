@@ -1,6 +1,6 @@
 === Social Gallery Block ===
 Contributors: vanpariyar
-Tags: instagram, gallery, twitter, rss, facebook, gutenberg, social gallery, shortcode
+Tags: instagram, gallery, twitter, rss, facebook
 Requires at least: 5.0
 Requires PHP: 7.0
 Tested up to: 7.2

@@ -1,8 +1,8 @@
 {
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
-	"landingPage": "/wp-admin/options-general.php?page=settings-api-page",
+	"landingPage": "/?p=1",
 	"preferredVersions": {
-		"php": "7.4",
+		"php": "8.2",
 		"wp": "latest"
 	},
 	"steps": [
@@ -12,14 +12,22 @@
 			"password": "password"
 		},
 		{
-			"step": "installPlugin",
-			"pluginZipFile": {
-				"resource": "wordpress.org/plugins",
-				"slug": "wp-post-views"
-			},
+			"step": "setSiteOptions",
 			"options": {
-				"activate": true
+				"blogname": "WP Post Views Demo",
+				"wppv_api_settings": {
+					"wppv_api_text_field_0": "1",
+					"wppv_api_text_field_1": "0",
+					"wppv_api_post_checkbox_1": {
+						"post": "post",
+						"page": "page"
+					}
+				}
 			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php require_once 'wordpress/wp-load.php'; update_post_meta( 1, 'entry_views', 42 ); $content = '<!-- wp:paragraph --><p>Welcome to the <strong>WP Post Views</strong> demo. This post starts with 42 seeded views and increments automatically on page load. Check <strong>Posts</strong> in wp-admin to see the sortable Views column, or customize options under <strong>Settings &rarr; Wp Post Views Settings</strong>.</p><!-- /wp:paragraph --><!-- wp:wp-post-views/post-views /--><!-- wp:shortcode -->[WPPV-TOTAL-VIEWS]<!-- /wp:shortcode -->'; wp_update_post( array( 'ID' => 1, 'post_title' => 'WP Post Views Demo', 'post_content' => $content, 'post_status' => 'publish' ) ); ?>"
 		}
 	]
 }

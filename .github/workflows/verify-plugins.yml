@@ -108,4 +108,7 @@ jobs:
           test -f "$ASSETS/banner-772x250.png"
           test -f "$ASSETS/icon-128x128.png"
           test -f "$ASSETS/screenshot-1.png"
+          if [ -f "$ASSETS/blueprints/blueprint.json" ]; then
+            jq empty "$ASSETS/blueprints/blueprint.json"
+          fi
           echo "WordPress.org asset files present."
