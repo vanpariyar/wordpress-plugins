@@ -41,7 +41,7 @@ sync_wporg_assets() {
 	rsync -a --delete \
 		--exclude 'README.md' \
 		--include '*/' \
-		--include '*.png' --include '*.jpg' --include '*.jpeg' --include '*.gif' --include '*.svg' \
+		--include '*.png' --include '*.jpg' --include '*.jpeg' --include '*.gif' --include '*.svg' --include '*.json' \
 		--exclude '*' \
 		"$assets_src/" "$svn_assets_dir/"
 }
@@ -66,6 +66,10 @@ set_asset_mime_types() {
 		for svg in assets/*.svg; do
 			[ -f "$svg" ] || continue
 			svn propset svn:mime-type image/svg+xml "$svg" >/dev/null 2>&1 || true
+		done
+		for json in assets/blueprints/*.json; do
+			[ -f "$json" ] || continue
+			svn propset svn:mime-type text/plain "$json" >/dev/null 2>&1 || true
 		done
 	)
 }
@@ -116,15 +120,20 @@ if [ "$HEADER_VERSION" != "$VERSION" ]; then
 fi
 
 STAGING_ROOT="$(mktemp -d)"
+SVN_DIR=""
 cleanup() {
 	rm -rf "$STAGING_ROOT"
+	if [ -n "$SVN_DIR" ]; then
+		rm -rf "$SVN_DIR"
+	fi
 }
 trap cleanup EXIT
 
 STAGING_DIR="$(bash "$MONOREPO_ROOT/scripts/stage-plugin.sh" "$SLUG" "$STAGING_ROOT")"
 
 SVN_SLUG="$(jq -r --arg slug "$SLUG" '.[$slug].slug // $slug' "$CONFIG_FILE")"
-SVN_URL="https://plugins.svn.wordpress.org/${SVN_SLUG}/"
+SVN_URL="${WPORG_SVN_URL:-https://plugins.svn.wordpress.org/${SVN_SLUG}/}"
+SVN_URL="${SVN_URL%/}/"
 SVN_DIR="$(mktemp -d)"
 
 echo "Preparing WordPress.org deploy for $SVN_SLUG version $VERSION"
@@ -148,13 +157,25 @@ if ! command -v svn >/dev/null 2>&1; then
 	exit 1
 fi
 
+SVN_AUTH_ARGS=(
+	--username "$WORDPRESS_USERNAME"
+	--password "$WORDPRESS_PASSWORD"
+	--no-auth-cache
+	--non-interactive
+)
+
+if svn info "${SVN_URL}tags/${VERSION}" "${SVN_AUTH_ARGS[@]}" >/dev/null 2>&1; then
+	echo "SVN tag tags/$VERSION already exists." >&2
+	exit 1
+fi
+
 echo "Checking out WordPress.org SVN repository..."
-svn checkout --depth immediates "$SVN_URL" "$SVN_DIR"
+svn checkout --depth immediates "$SVN_URL" "$SVN_DIR" "${SVN_AUTH_ARGS[@]}"
 (
 	cd "$SVN_DIR"
-	svn update --set-depth infinity trunk
+	svn update --set-depth infinity trunk "${SVN_AUTH_ARGS[@]}"
 	if svn info assets >/dev/null 2>&1; then
-		svn update --set-depth infinity assets
+		svn update --set-depth infinity assets "${SVN_AUTH_ARGS[@]}"
 	fi
 
 	echo "Syncing plugin files to trunk..."
@@ -163,27 +184,32 @@ svn checkout --depth immediates "$SVN_URL" "$SVN_DIR"
 	sync_wporg_assets "$PLUGIN_DIR" "$SVN_DIR/assets"
 	set_asset_mime_types "$SVN_DIR"
 
-	echo "Committing trunk and assets..."
-	svn add . --force >/dev/null
-	if svn status | grep -q '^!'; then
-		svn status | grep '^!' | sed 's/! *//' | xargs -r svn rm >/dev/null
+	SVN_TARGETS=(trunk)
+	if [ -d assets ]; then
+		SVN_TARGETS+=(assets)
 	fi
 
-	if svn info "tags/$VERSION" >/dev/null 2>&1; then
-		echo "SVN tag tags/$VERSION already exists." >&2
-		exit 1
+	svn add --force "${SVN_TARGETS[@]}" >/dev/null
+	while IFS= read -r missing_path; do
+		[ -n "$missing_path" ] || continue
+		svn rm --force "$missing_path" >/dev/null
+	done < <(svn status "${SVN_TARGETS[@]}" | awk '/^!/ {sub(/^![[:space:]]*/, ""); print}')
+
+	if [ -n "$(svn status "${SVN_TARGETS[@]}")" ]; then
+		echo "Committing trunk and assets..."
+		svn commit "${SVN_TARGETS[@]}" \
+			-m "Release ${SVN_SLUG} ${VERSION} from GitHub (${GITHUB_REPOSITORY:-local}@${GITHUB_SHA:-manual})" \
+			"${SVN_AUTH_ARGS[@]}"
+	else
+		echo "No trunk or asset changes to commit."
 	fi
 
 	echo "Creating tag tags/$VERSION..."
-	svn cp trunk "tags/$VERSION"
-
-	svn commit \
-		-m "Release ${SVN_SLUG} ${VERSION} from GitHub (${GITHUB_REPOSITORY:-local}@${GITHUB_SHA:-manual})" \
-		--username "$WORDPRESS_USERNAME" \
-		--password "$WORDPRESS_PASSWORD" \
-		--no-auth-cache \
-		--non-interactive
+	svn copy --parents \
+		"${SVN_URL}trunk" \
+		"${SVN_URL}tags/${VERSION}" \
+		-m "Tag ${SVN_SLUG} ${VERSION} from GitHub (${GITHUB_REPOSITORY:-local}@${GITHUB_SHA:-manual})" \
+		"${SVN_AUTH_ARGS[@]}"
 )
 
-rm -rf "$SVN_DIR"
 echo "Deployed ${SVN_SLUG} ${VERSION} to WordPress.org SVN."
