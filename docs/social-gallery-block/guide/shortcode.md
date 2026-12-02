@@ -6,7 +6,17 @@ The `[instagram_post_grid]` shortcode allows you to embed your Instagram gallery
 
 ## 📌 Basic Usage
 
-Place the shortcode anywhere with your desired public Instagram handle:
+Using your saved Instagram Graph API token (**Settings → Social Gallery Block**):
+
+```text
+[instagram_post_grid source="graph_api"]
+```
+
+Or using an RSS/JSON feed URL or public username:
+
+```text
+[instagram_post_grid source="feed" feed_url="https://example.com/instagram-feed.json"]
+```
 
 ```text
 [instagram_post_grid username="nasa"]
@@ -18,7 +28,9 @@ Place the shortcode anywhere with your desired public Instagram handle:
 
 | Attribute | Description | Accepted Values | Default |
 | :--- | :--- | :--- | :--- |
-| `username` | **(Required)** Your public Instagram handle. | Valid username (with or without `@`) | - |
+| `source` | Data source mode. | `username`, `graph_api`, `feed` | `username` |
+| `username` | Public Instagram handle (used when `source="username"`). | Valid username (with or without `@`) | `""` |
+| `feed_url` | RSS, Atom, or JSON Feed URL (used when `source="feed"`). | Valid HTTP/HTTPS URL | `""` |
 | `columns` | Number of columns in the grid. | `1` to `8` | `4` |
 | `count` | Number of posts to display. | `1` to `12` | `12` |
 | `cropped` | Square-crop photos to a 1:1 aspect ratio. | `yes`, `no` | `yes` |
@@ -28,29 +40,24 @@ Place the shortcode anywhere with your desired public Instagram handle:
 
 ## 📋 Examples
 
-### 1. 3-Column Grid with Follower Count
-Display the latest 6 posts across 3 columns with follower count enabled:
+### 1. Graph API 3-Column Grid with Follower Count
 ```text
-[instagram_post_grid username="nasa" columns="3" count="6" showFollowers="true"]
+[instagram_post_grid source="graph_api" columns="3" count="6" showFollowers="true"]
 ```
 
-### 2. Compact Sidebar / Footer Widget
-A 2-column layout showing 4 recent posts:
+### 2. Compact RSS/JSON Bridge Widget
 ```text
-[instagram_post_grid username="natgeo" columns="2" count="4"]
+[instagram_post_grid source="feed" feed_url="https://example.com/feed.json" columns="2" count="4"]
 ```
 
 ### 3. Uncropped Photos in Original Aspect Ratio
-Preserve the natural aspect ratio of photos instead of square cropping:
 ```text
-[instagram_post_grid username="google" columns="4" count="8" cropped="no"]
+[instagram_post_grid source="graph_api" columns="4" count="8" cropped="no"]
 ```
 
 ### 4. Direct PHP Theme Template Integration
-To include the gallery inside a theme template file (such as `footer.php` or `sidebar.php`):
-
 ```php
-<?php echo do_shortcode( '[instagram_post_grid username="nasa" columns="4" count="8" showFollowers="true"]' ); ?>
+<?php echo do_shortcode( '[instagram_post_grid source="graph_api" columns="4" count="8" showFollowers="true"]' ); ?>
 ```
 
 ---

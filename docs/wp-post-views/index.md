@@ -6,28 +6,28 @@ hero:
   text: Lightweight Post Views Counter for WordPress
   tagline: Simple, efficient, and privacy-friendly post views tracking.
   image:
-    src: /icon-256x256.png
+    src: /wp-post-views/icon-256x256.png
     alt: WP Post Views Logo
   actions:
     - theme: brand
       text: Get Started
-      link: /guide/getting-started
+      link: /wp-post-views/guide/getting-started
     - theme: alt
       text: Download on WordPress.org
       link: https://wordpress.org/plugins/wp-post-views/
     - theme: alt
       text: View on GitHub
-      link: https://github.com/vanpariyar/wp-post-views
+      link: https://github.com/vanpariyar/wordpress-plugins
 
 features:
   - title: Accurate Tracking
     details: Tracks views for posts, pages, and custom post types with precision.
   - title: Easy Implementation
-    details: Use shortcodes or PHP functions to display view counts anywhere in your theme.
+    details: Use Gutenberg blocks, shortcodes, or PHP functions to display view counts anywhere in your theme.
   - title: Performance Optimized
-    details: Uses efficient database queries and supports caching to minimize impact on site speed.
+    details: Uses efficient database queries and AJAX tracking to stay compatible with page caching plugins.
   - title: Customizable
-    details: Settings allow you to control which post types to track and how to display counts.
+    details: Settings allow you to control which post types to track, IP filtering, and admin columns.
   - title: Translation Ready
     details: Fully translatable and supports multi-language sites.
   - title: Open Source

@@ -35,6 +35,9 @@ Meta does not provide direct public RSS feeds for Facebook Pages, but you can ge
 3. Choose your desired **Columns** (1–6) and **Post Count** (1–12).
 4. The live media grid will render automatically.
 
+![RSS Gallery Block in Gutenberg Editor](/social-gallery-block/screenshot-4.png)
+*RSS Gallery block rendering a live feed grid inside the Gutenberg editor.*
+
 ---
 
 ## ⚙️ Block Settings Reference

@@ -5,7 +5,7 @@
  * Description: Social Gallery Block — is a Gutenberg plugin.
  * Author: Ronak Vanpariya
  * Author URI: https://github.com/vanpariyar
- * Version: 2.2.0
+ * Version: 2.2.1
  * License: GPL2+
  * License URI: https://www.gnu.org/licenses/gpl-2.0.txt
  *
@@ -26,7 +26,7 @@ function gutenberg_instagram_post_grid_block_init() {
 		'gutenberg-instagram-post-grid-style', 
 		plugins_url( 'build/instagram/style-index.css', __FILE__ ), 
 		array(), 
-		'2.2.0' 
+		'2.2.1' 
 	);
 
 	register_block_type( __DIR__ . '/build/instagram', array(
@@ -55,6 +55,127 @@ function gutenberg_instagram_post_grid_is_social_domain( $url ) {
 		}
 	}
 	return false;
+}
+
+/**
+ * Build an image URL, proxying social CDN domains to avoid CORS/CORP issues.
+ */
+function gutenberg_instagram_post_grid_get_image_src( $media_url ) {
+	if ( empty( $media_url ) ) {
+		return '';
+	}
+
+	if ( gutenberg_instagram_post_grid_is_social_domain( $media_url ) ) {
+		return add_query_arg( array( 'url' => rawurlencode( $media_url ) ), rest_url( 'instagram-post-grid/v1/proxy-image' ) );
+	}
+
+	return $media_url;
+}
+
+/**
+ * Extract the best image URL from a SimplePie feed item.
+ */
+function gutenberg_instagram_post_grid_extract_feed_item_image( $item ) {
+	$enclosure = $item->get_enclosure();
+	if ( $enclosure && $enclosure->get_link() ) {
+		return $enclosure->get_link();
+	}
+
+	$content = $item->get_content();
+	if ( ! $content ) {
+		$content = $item->get_description();
+	}
+
+	if ( $content && preg_match( '/<img[^>]+src=[\'"]([^\'"]+)[\'"]/i', $content, $matches ) ) {
+		return html_entity_decode( $matches[1], ENT_QUOTES, 'UTF-8' );
+	}
+
+	return '';
+}
+
+/**
+ * Register plugin settings page for Instagram Graph API credentials.
+ */
+function gutenberg_instagram_post_grid_register_settings_menu() {
+	add_options_page(
+		__( 'Social Gallery Block', 'gutenberg-instagram-post-grid' ),
+		__( 'Social Gallery Block', 'gutenberg-instagram-post-grid' ),
+		'manage_options',
+		'social-gallery-block-settings',
+		'gutenberg_instagram_post_grid_render_settings_page'
+	);
+}
+add_action( 'admin_menu', 'gutenberg_instagram_post_grid_register_settings_menu' );
+
+/**
+ * Register Social Gallery Block settings.
+ */
+function gutenberg_instagram_post_grid_register_settings() {
+	register_setting(
+		'gutenberg_instagram_post_grid_settings',
+		'gutenberg_instagram_post_grid_access_token',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_text_field',
+			'default'           => '',
+		)
+	);
+
+	add_settings_section(
+		'gutenberg_instagram_post_grid_instagram_section',
+		__( 'Instagram Graph API', 'gutenberg-instagram-post-grid' ),
+		'gutenberg_instagram_post_grid_settings_section_cb',
+		'social-gallery-block-settings'
+	);
+
+	add_settings_field(
+		'gutenberg_instagram_post_grid_access_token',
+		__( 'Access Token', 'gutenberg-instagram-post-grid' ),
+		'gutenberg_instagram_post_grid_access_token_field_cb',
+		'social-gallery-block-settings',
+		'gutenberg_instagram_post_grid_instagram_section'
+	);
+}
+add_action( 'admin_init', 'gutenberg_instagram_post_grid_register_settings' );
+
+/**
+ * Settings section description.
+ */
+function gutenberg_instagram_post_grid_settings_section_cb() {
+	echo '<p>' . esc_html__( 'Instagram blocks unauthenticated scraping for most profiles. Connect an Instagram Graph API user access token for your own account, or use an RSS/JSON feed URL in the block settings.', 'gutenberg-instagram-post-grid' ) . '</p>';
+}
+
+/**
+ * Render the access token field.
+ */
+function gutenberg_instagram_post_grid_access_token_field_cb() {
+	$token = get_option( 'gutenberg_instagram_post_grid_access_token', '' );
+	printf(
+		'<input type="password" name="gutenberg_instagram_post_grid_access_token" value="%s" class="regular-text" autocomplete="off" />',
+		esc_attr( $token )
+	);
+	echo '<p class="description">' . esc_html__( 'Optional. Used when the Instagram block Data Source is set to Instagram Graph API (or when matching the connected username).', 'gutenberg-instagram-post-grid' ) . '</p>';
+}
+
+/**
+ * Render the Social Gallery Block settings page.
+ */
+function gutenberg_instagram_post_grid_render_settings_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	?>
+	<div class="wrap">
+		<h1><?php echo esc_html__( 'Social Gallery Block Settings', 'gutenberg-instagram-post-grid' ); ?></h1>
+		<form method="post" action="options.php">
+			<?php
+			settings_fields( 'gutenberg_instagram_post_grid_settings' );
+			do_settings_sections( 'social-gallery-block-settings' );
+			submit_button();
+			?>
+		</form>
+	</div>
+	<?php
 }
 
 /**
@@ -114,35 +235,8 @@ function gutenberg_instagram_post_grid_render_rss_block( $attributes ) {
 		<figure class="wp-block-gallery columns-<?php echo esc_attr( $columns ); ?> is-cropped">
 			<ul class="blocks-gallery-grid">
 				<?php foreach ( $items as $item ) : 
-					$media_url = '';
-
-					// Try to get image from enclosure
-					$enclosure = $item->get_enclosure();
-					if ( $enclosure && $enclosure->get_link() ) {
-						$media_url = $enclosure->get_link();
-					}
-
-					// Try to get image from content or description (simple regex)
-					if ( ! $media_url ) {
-						$content = $item->get_content();
-						if ( ! $content ) {
-							$content = $item->get_description();
-						}
-
-						if ( preg_match( '/<img.+src=[\'"]([^\'"]+)[\'"].*>/i', $content, $matches ) ) {
-							$media_url = $matches[1];
-						}
-					}
-					
-					// Only use proxy for known social domains or if it's not the same site
-					$image_url = '';
-					if ( $media_url ) {
-						if ( gutenberg_instagram_post_grid_is_social_domain( $media_url ) ) {
-							$image_url = add_query_arg( array( 'url' => rawurlencode($media_url) ), rest_url( 'instagram-post-grid/v1/proxy-image' ) );
-						} else {
-							$image_url = $media_url;
-						}
-					}
+					$media_url = gutenberg_instagram_post_grid_extract_feed_item_image( $item );
+					$image_url = gutenberg_instagram_post_grid_get_image_src( $media_url );
 					?>
 					<li class="blocks-gallery-item">
 						<figure>
@@ -285,9 +379,24 @@ function gutenberg_instagram_post_grid_register_rest_route() {
 			return current_user_can( 'edit_posts' );
 		},
 		'args'     => array(
-			'username' => array(
-				'required' => true,
+			'username'    => array(
+				'required'          => false,
+				'default'           => '',
 				'sanitize_callback' => 'sanitize_text_field',
+			),
+			'source_type' => array(
+				'required'          => false,
+				'default'           => 'username',
+				'sanitize_callback' => 'sanitize_key',
+			),
+			'feed_url'    => array(
+				'required'          => false,
+				'default'           => '',
+				'sanitize_callback' => 'esc_url_raw',
+			),
+			'refresh'     => array(
+				'required' => false,
+				'default'  => false,
 			),
 		),
 	) );
@@ -415,23 +524,261 @@ function gutenberg_instagram_post_grid_proxy_image( $request ) {
 }
 
 /**
- * Fetch Instagram data.
+ * Normalize a single Instagram post edge structure.
  */
-function gutenberg_instagram_post_grid_fetch_data( $request ) {
-	$username = ( $request instanceof WP_REST_Request ) ? $request->get_param( 'username' ) : $request;
-	$username = ltrim( trim( (string) $username ), '@' );
-
-	if ( empty( $username ) ) {
-		return new WP_Error( 'empty_username', __( 'Please provide an Instagram username.', 'gutenberg-instagram-post-grid' ), array( 'status' => 400 ) );
+function gutenberg_instagram_post_grid_make_edge( $id, $shortcode, $display_url, $caption_text = '', $permalink = '' ) {
+	if ( empty( $permalink ) && ! empty( $shortcode ) ) {
+		$permalink = sprintf( 'https://www.instagram.com/p/%s/', rawurlencode( $shortcode ) );
 	}
 
-	$transient_key = 'insta_grid_v3_' . md5( strtolower( $username ) );
+	return array(
+		'node' => array(
+			'id'          => (string) $id,
+			'shortcode'   => (string) $shortcode,
+			'code'        => (string) $shortcode,
+			'permalink'   => (string) $permalink,
+			'display_url' => (string) $display_url,
+			'display_uri' => (string) $display_url,
+			'caption'     => array( 'text' => (string) $caption_text ),
+		),
+	);
+}
 
-	$cached_data = get_transient( $transient_key );
-	if ( $cached_data !== false ) {
-		return ( $request instanceof WP_REST_Request ) ? rest_ensure_response( $cached_data ) : $cached_data;
+/**
+ * Build the normalized GraphQL-shaped payload expected by the block and PHP renderer.
+ */
+function gutenberg_instagram_post_grid_build_response( $username, $follower_count, $normalized_edges ) {
+	return json_decode( json_encode( array(
+		'graphql' => array(
+			'user' => array(
+				'username'                     => (string) $username,
+				'edge_followed_by'             => array(
+					'count' => (int) $follower_count,
+				),
+				'follower_count'               => (int) $follower_count,
+				'edge_owner_to_timeline_media' => array(
+					'edges' => array_values( $normalized_edges ),
+				),
+			),
+		),
+	) ) );
+}
+
+/**
+ * Extract an Instagram shortcode from a post or reel permalink.
+ */
+function gutenberg_instagram_post_grid_extract_shortcode( $permalink ) {
+	if ( empty( $permalink ) ) {
+		return '';
 	}
 
+	if ( preg_match( '~instagram\.com/(?:p|reel|tv)/([^/?#]+)~i', $permalink, $matches ) ) {
+		return $matches[1];
+	}
+
+	return '';
+}
+
+/**
+ * Fetch Instagram posts from the official Instagram Graph API using a saved access token.
+ */
+function gutenberg_instagram_post_grid_fetch_from_graph_api( $access_token, $requested_username = '' ) {
+	if ( empty( $access_token ) ) {
+		return new WP_Error(
+			'missing_access_token',
+			__( 'No Instagram Graph API access token configured. Add one under Settings -> Social Gallery Block.', 'gutenberg-instagram-post-grid' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$profile_url = add_query_arg(
+		array(
+			'fields'       => 'id,username,followers_count',
+			'access_token' => $access_token,
+		),
+		'https://graph.instagram.com/me'
+	);
+
+	$profile_res = wp_remote_get( $profile_url, array( 'timeout' => 20 ) );
+	if ( is_wp_error( $profile_res ) ) {
+		return new WP_Error( 'graph_api_error', $profile_res->get_error_message(), array( 'status' => 500 ) );
+	}
+
+	$profile_body = json_decode( wp_remote_retrieve_body( $profile_res ), true );
+	if ( isset( $profile_body['error']['message'] ) ) {
+		return new WP_Error( 'graph_api_error', $profile_body['error']['message'], array( 'status' => 400 ) );
+	}
+
+	$api_username   = isset( $profile_body['username'] ) ? $profile_body['username'] : $requested_username;
+	$follower_count = isset( $profile_body['followers_count'] ) ? (int) $profile_body['followers_count'] : 0;
+
+	$media_url = add_query_arg(
+		array(
+			'fields'       => 'id,caption,media_type,media_url,thumbnail_url,permalink',
+			'limit'        => 25,
+			'access_token' => $access_token,
+		),
+		'https://graph.instagram.com/me/media'
+	);
+
+	$media_res = wp_remote_get( $media_url, array( 'timeout' => 20 ) );
+	if ( is_wp_error( $media_res ) ) {
+		return new WP_Error( 'graph_api_error', $media_res->get_error_message(), array( 'status' => 500 ) );
+	}
+
+	$media_body = json_decode( wp_remote_retrieve_body( $media_res ), true );
+	if ( isset( $media_body['error']['message'] ) ) {
+		return new WP_Error( 'graph_api_error', $media_body['error']['message'], array( 'status' => 400 ) );
+	}
+
+	$items            = isset( $media_body['data'] ) && is_array( $media_body['data'] ) ? $media_body['data'] : array();
+	$normalized_edges = array();
+
+	foreach ( $items as $item ) {
+		$media_type  = isset( $item['media_type'] ) ? $item['media_type'] : '';
+		$display_url = ( 'VIDEO' === $media_type && ! empty( $item['thumbnail_url'] ) )
+			? $item['thumbnail_url']
+			: ( isset( $item['media_url'] ) ? $item['media_url'] : '' );
+
+		if ( empty( $display_url ) ) {
+			continue;
+		}
+
+		$permalink = isset( $item['permalink'] ) ? $item['permalink'] : '';
+		$shortcode = gutenberg_instagram_post_grid_extract_shortcode( $permalink );
+
+		$normalized_edges[] = gutenberg_instagram_post_grid_make_edge(
+			isset( $item['id'] ) ? $item['id'] : '',
+			$shortcode,
+			$display_url,
+			isset( $item['caption'] ) ? $item['caption'] : '',
+			$permalink
+		);
+	}
+
+	if ( empty( $normalized_edges ) ) {
+		return new WP_Error( 'no_posts', __( 'No media items returned by the Instagram Graph API.', 'gutenberg-instagram-post-grid' ), array( 'status' => 200 ) );
+	}
+
+	return gutenberg_instagram_post_grid_build_response( $api_username, $follower_count, $normalized_edges );
+}
+
+/**
+ * Fetch Instagram posts from an RSS, Atom, or JSON Feed URL.
+ */
+function gutenberg_instagram_post_grid_fetch_from_feed( $feed_url, $username = '' ) {
+	if ( empty( $feed_url ) || ! wp_http_validate_url( $feed_url ) ) {
+		return new WP_Error(
+			'invalid_feed_url',
+			__( 'Please provide a valid RSS or JSON feed URL.', 'gutenberg-instagram-post-grid' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$response = wp_remote_get(
+		$feed_url,
+		array(
+			'timeout'    => 20,
+			'user-agent' => 'WordPress/' . get_bloginfo( 'version' ) . '; ' . home_url(),
+		)
+	);
+
+	if ( is_wp_error( $response ) ) {
+		return new WP_Error( 'feed_fetch_error', $response->get_error_message(), array( 'status' => 500 ) );
+	}
+
+	$status_code  = wp_remote_retrieve_response_code( $response );
+	$content_type = strtolower( (string) wp_remote_retrieve_header( $response, 'content-type' ) );
+	$body         = wp_remote_retrieve_body( $response );
+
+	if ( $status_code >= 400 ) {
+		return new WP_Error(
+			'feed_http_error',
+			sprintf( __( 'Feed URL returned HTTP %d.', 'gutenberg-instagram-post-grid' ), (int) $status_code ),
+			array( 'status' => 502 )
+		);
+	}
+
+	$normalized_edges = array();
+	$trimmed_body     = ltrim( (string) $body );
+
+	// Support JSON Feed (v1/v1.1) and RSS-Bridge JSON output.
+	if ( strpos( $content_type, 'json' ) !== false || strpos( $trimmed_body, '{' ) === 0 ) {
+		$json = json_decode( $body, true );
+		if ( isset( $json['items'] ) && is_array( $json['items'] ) ) {
+			foreach ( $json['items'] as $idx => $item ) {
+				$display_url = '';
+				if ( ! empty( $item['image'] ) ) {
+					$display_url = $item['image'];
+				} elseif ( ! empty( $item['banner_image'] ) ) {
+					$display_url = $item['banner_image'];
+				} elseif ( ! empty( $item['attachments'][0]['url'] ) ) {
+					$display_url = $item['attachments'][0]['url'];
+				} elseif ( ! empty( $item['content_html'] ) && preg_match( '/<img[^>]+src=[\'"]([^\'"]+)[\'"]/i', $item['content_html'], $matches ) ) {
+					$display_url = html_entity_decode( $matches[1], ENT_QUOTES, 'UTF-8' );
+				}
+
+				if ( empty( $display_url ) ) {
+					continue;
+				}
+
+				$permalink = isset( $item['url'] ) ? $item['url'] : ( isset( $item['external_url'] ) ? $item['external_url'] : '' );
+				$shortcode = gutenberg_instagram_post_grid_extract_shortcode( $permalink );
+				$caption   = isset( $item['title'] ) ? $item['title'] : ( isset( $item['content_text'] ) ? $item['content_text'] : '' );
+
+				$normalized_edges[] = gutenberg_instagram_post_grid_make_edge(
+					isset( $item['id'] ) ? $item['id'] : (string) $idx,
+					$shortcode,
+					$display_url,
+					$caption,
+					$permalink
+				);
+			}
+		}
+	}
+
+	// Fallback to WordPress SimplePie RSS/Atom parser.
+	if ( empty( $normalized_edges ) ) {
+		$feed = fetch_feed( $feed_url );
+		if ( is_wp_error( $feed ) ) {
+			return new WP_Error( 'feed_parse_error', $feed->get_error_message(), array( 'status' => 400 ) );
+		}
+
+		$items = $feed->get_items( 0, 25 );
+		foreach ( $items as $idx => $item ) {
+			$display_url = gutenberg_instagram_post_grid_extract_feed_item_image( $item );
+			if ( empty( $display_url ) ) {
+				continue;
+			}
+
+			$permalink = (string) $item->get_permalink();
+			$shortcode = gutenberg_instagram_post_grid_extract_shortcode( $permalink );
+
+			$normalized_edges[] = gutenberg_instagram_post_grid_make_edge(
+				(string) $item->get_id() ? $item->get_id() : (string) $idx,
+				$shortcode,
+				$display_url,
+				(string) $item->get_title(),
+				$permalink
+			);
+		}
+	}
+
+	if ( empty( $normalized_edges ) ) {
+		return new WP_Error(
+			'no_feed_images',
+			__( 'No image posts were found in the provided RSS or JSON feed.', 'gutenberg-instagram-post-grid' ),
+			array( 'status' => 200 )
+		);
+	}
+
+	return gutenberg_instagram_post_grid_build_response( $username, 0, $normalized_edges );
+}
+
+/**
+ * Fetch Instagram data from a public profile page (best-effort; blocked when Instagram requires login).
+ */
+function gutenberg_instagram_post_grid_fetch_public_profile( $username ) {
 	$url = sprintf( 'https://www.instagram.com/%s/', rawurlencode( $username ) );
 
 	$response = wp_remote_get( $url, array(
@@ -457,6 +804,17 @@ function gutenberg_instagram_post_grid_fetch_data( $request ) {
 
 	if ( 404 === $status_code ) {
 		return new WP_Error( 'not_found', sprintf( __( 'Instagram account "%s" was not found.', 'gutenberg-instagram-post-grid' ), esc_html( $username ) ), array( 'status' => 404 ) );
+	}
+
+	if ( in_array( (int) $status_code, array( 401, 403, 429 ), true ) ) {
+		return new WP_Error(
+			'instagram_blocked',
+			sprintf(
+				__( 'Instagram blocked or rate-limited this server request (HTTP %d). Switch Data Source to Instagram Graph API (Settings -> Social Gallery Block) or use an RSS/JSON Feed URL.', 'gutenberg-instagram-post-grid' ),
+				(int) $status_code
+			),
+			array( 'status' => 502 )
+		);
 	}
 
 	if ( empty( $html ) ) {
@@ -512,6 +870,17 @@ function gutenberg_instagram_post_grid_fetch_data( $request ) {
 	}
 
 	if ( ! $user_found && empty( $edges ) ) {
+		if ( strpos( $html, 'is_logged_out_user' ) !== false || strpos( $html, 'accounts/login' ) !== false || strpos( $html, 'PolarisLoggedOut' ) !== false ) {
+			return new WP_Error(
+				'login_required',
+				sprintf(
+					__( 'Instagram now requires login to load posts for "@%s" from unauthenticated server requests. Switch Data Source to Instagram Graph API (Settings -> Social Gallery Block) or use an RSS/JSON Feed URL.', 'gutenberg-instagram-post-grid' ),
+					esc_html( $username )
+				),
+				array( 'status' => 502 )
+			);
+		}
+
 		return new WP_Error( 'no_user_data', sprintf( __( 'Could not find Instagram data for "%s". The account may be restricted or does not exist.', 'gutenberg-instagram-post-grid' ), esc_html( $username ) ), array( 'status' => 404 ) );
 	}
 
@@ -536,15 +905,11 @@ function gutenberg_instagram_post_grid_fetch_data( $request ) {
 			$caption_text = (string) $node['edge_media_to_caption']['edges'][0]['node']['text'];
 		}
 
-		$normalized_edges[] = array(
-			'node' => array(
-				'id'          => isset( $node['id'] ) ? (string) $node['id'] : ( isset( $node['pk'] ) ? (string) $node['pk'] : '' ),
-				'shortcode'   => $shortcode,
-				'code'        => $shortcode,
-				'display_url' => $display_url,
-				'display_uri' => $display_url,
-				'caption'     => array( 'text' => $caption_text ),
-			),
+		$normalized_edges[] = gutenberg_instagram_post_grid_make_edge(
+			isset( $node['id'] ) ? $node['id'] : ( isset( $node['pk'] ) ? $node['pk'] : '' ),
+			$shortcode,
+			$display_url,
+			$caption_text
 		);
 	}
 
@@ -552,20 +917,83 @@ function gutenberg_instagram_post_grid_fetch_data( $request ) {
 		return new WP_Error( 'no_posts', sprintf( __( 'No public posts found for Instagram account "%s".', 'gutenberg-instagram-post-grid' ), esc_html( $username ) ), array( 'status' => 200 ) );
 	}
 
-	$final_data = json_decode( json_encode( array(
-		'graphql' => array(
-			'user' => array(
-				'username'         => $username,
-				'edge_followed_by' => array(
-					'count' => $follower_count,
-				),
-				'follower_count'   => $follower_count,
-				'edge_owner_to_timeline_media' => array(
-					'edges' => $normalized_edges,
-				),
-			),
-		),
-	) ) );
+	return gutenberg_instagram_post_grid_build_response( $username, $follower_count, $normalized_edges );
+}
+
+/**
+ * Fetch Instagram data across supported sources (public profile, Graph API token, or RSS/JSON feed).
+ */
+function gutenberg_instagram_post_grid_fetch_data( $request ) {
+	if ( $request instanceof WP_REST_Request ) {
+		$username    = $request->get_param( 'username' );
+		$source_type = $request->get_param( 'source_type' );
+		$feed_url    = $request->get_param( 'feed_url' );
+		$refresh     = (bool) $request->get_param( 'refresh' );
+	} elseif ( is_array( $request ) ) {
+		$username    = isset( $request['username'] ) ? $request['username'] : '';
+		$source_type = isset( $request['source_type'] ) ? $request['source_type'] : 'username';
+		$feed_url    = isset( $request['feed_url'] ) ? $request['feed_url'] : '';
+		$refresh     = ! empty( $request['refresh'] );
+	} else {
+		$username    = $request;
+		$source_type = 'username';
+		$feed_url    = '';
+		$refresh     = false;
+	}
+
+	$username    = ltrim( trim( (string) $username ), '@' );
+	$feed_url    = trim( (string) $feed_url );
+	$source_type = in_array( $source_type, array( 'username', 'graph_api', 'feed' ), true ) ? $source_type : 'username';
+
+	$access_token = apply_filters(
+		'gutenberg_instagram_post_grid_access_token',
+		trim( (string) get_option( 'gutenberg_instagram_post_grid_access_token', '' ) )
+	);
+
+	if ( 'feed' === $source_type || ( empty( $username ) && ! empty( $feed_url ) ) ) {
+		$cache_identity = 'feed:' . $feed_url;
+	} elseif ( 'graph_api' === $source_type ) {
+		$cache_identity = 'graph:' . md5( $access_token );
+	} else {
+		if ( empty( $username ) ) {
+			return new WP_Error( 'empty_username', __( 'Please provide an Instagram username.', 'gutenberg-instagram-post-grid' ), array( 'status' => 400 ) );
+		}
+		$cache_identity = 'user:' . strtolower( $username ) . ':' . md5( $access_token );
+	}
+
+	$transient_key = 'insta_grid_v4_' . md5( $cache_identity );
+
+	if ( $refresh ) {
+		delete_transient( $transient_key );
+	} else {
+		$cached_data = get_transient( $transient_key );
+		if ( false !== $cached_data ) {
+			return ( $request instanceof WP_REST_Request ) ? rest_ensure_response( $cached_data ) : $cached_data;
+		}
+	}
+
+	if ( 'feed' === $source_type || ( empty( $username ) && ! empty( $feed_url ) ) ) {
+		$final_data = gutenberg_instagram_post_grid_fetch_from_feed( $feed_url, $username );
+	} elseif ( 'graph_api' === $source_type ) {
+		$final_data = gutenberg_instagram_post_grid_fetch_from_graph_api( $access_token, $username );
+	} else {
+		$final_data = null;
+		// If a Graph API token is saved and matches the requested username, prefer the official API.
+		if ( ! empty( $access_token ) ) {
+			$graph_data = gutenberg_instagram_post_grid_fetch_from_graph_api( $access_token, $username );
+			if ( ! is_wp_error( $graph_data ) && isset( $graph_data->graphql->user->username ) && 0 === strcasecmp( $graph_data->graphql->user->username, $username ) ) {
+				$final_data = $graph_data;
+			}
+		}
+
+		if ( null === $final_data ) {
+			$final_data = gutenberg_instagram_post_grid_fetch_public_profile( $username );
+		}
+	}
+
+	if ( is_wp_error( $final_data ) ) {
+		return $final_data;
+	}
 
 	set_transient( $transient_key, $final_data, HOUR_IN_SECONDS );
 
@@ -577,7 +1005,9 @@ function gutenberg_instagram_post_grid_fetch_data( $request ) {
  */
 function gutenberg_instagram_post_grid_render_block( $attributes ) {
 	$atts = array(
+		'sourceType'    => isset( $attributes['sourceType'] ) ? $attributes['sourceType'] : 'username',
 		'username'      => isset( $attributes['userName'] ) ? $attributes['userName'] : ( isset( $attributes['username'] ) ? $attributes['username'] : '' ),
+		'feedUrl'       => isset( $attributes['feedUrl'] ) ? $attributes['feedUrl'] : '',
 		'columns'       => isset( $attributes['column'] ) ? $attributes['column'] : ( isset( $attributes['columns'] ) ? $attributes['columns'] : 4 ),
 		'count'         => isset( $attributes['postCount'] ) ? $attributes['postCount'] : ( isset( $attributes['count'] ) ? $attributes['count'] : 12 ),
 		'cropped'       => ( isset( $attributes['isCroped'] ) && ! $attributes['isCroped'] ) ? 'no' : 'yes',
@@ -591,11 +1021,22 @@ function gutenberg_instagram_post_grid_render_block( $attributes ) {
  * Shared rendering function for both block and shortcode.
  */
 function gutenberg_instagram_post_grid_render_gallery( $atts ) {
-	if ( empty( $atts['username'] ) ) {
+	$source_type = isset( $atts['sourceType'] ) ? $atts['sourceType'] : 'username';
+	$feed_url    = isset( $atts['feedUrl'] ) ? $atts['feedUrl'] : '';
+
+	if ( 'username' === $source_type && empty( $atts['username'] ) && empty( $feed_url ) ) {
 		return is_admin() ? '<p>' . __( 'Please provide an Instagram username.', 'gutenberg-instagram-post-grid' ) . '</p>' : '';
 	}
 
-	$data = gutenberg_instagram_post_grid_fetch_data( $atts['username'] );
+	if ( 'feed' === $source_type && empty( $feed_url ) ) {
+		return is_admin() ? '<p>' . __( 'Please provide an RSS or JSON feed URL.', 'gutenberg-instagram-post-grid' ) . '</p>' : '';
+	}
+
+	$data = gutenberg_instagram_post_grid_fetch_data( array(
+		'username'    => isset( $atts['username'] ) ? $atts['username'] : '',
+		'source_type' => $source_type,
+		'feed_url'    => $feed_url,
+	) );
 
 	if ( is_wp_error( $data ) ) {
 		$error_message = $data->get_error_message();
@@ -625,7 +1066,7 @@ function gutenberg_instagram_post_grid_render_gallery( $atts ) {
 	ob_start();
 	?>
 	<div class="wp-block-vanpariyar-instagram-post-grid">
-		<?php if ( $show_followers && isset( $user->edge_followed_by->count ) ) : ?>
+		<?php if ( $show_followers && isset( $user->edge_followed_by->count ) && (int) $user->edge_followed_by->count > 0 ) : ?>
 			<div class="instagram-follower-count">
 				<?php echo sprintf( 
 					/* translators: %s: follower count */
@@ -641,12 +1082,15 @@ function gutenberg_instagram_post_grid_render_gallery( $atts ) {
 					$node = $post->node;
 					$display_url = isset( $node->display_url ) ? $node->display_url : ( isset( $node->display_uri ) ? $node->display_uri : '' );
 					$shortcode = isset( $node->shortcode ) ? $node->shortcode : ( isset( $node->code ) ? $node->code : '' );
-					$proxy_url = add_query_arg( array( 'url' => $display_url ), rest_url( 'instagram-post-grid/v1/proxy-image' ) );
+					$permalink = ! empty( $node->permalink )
+						? $node->permalink
+						: ( $shortcode ? 'https://www.instagram.com/p/' . rawurlencode( $shortcode ) . '/' : '#' );
+					$image_url = gutenberg_instagram_post_grid_get_image_src( $display_url );
 					?>
 					<li class="blocks-gallery-item">
 						<figure>
-							<a href="https://www.instagram.com/p/<?php echo esc_attr( $shortcode ); ?>/" target="_blank" rel="noopener noreferrer">
-								<img src="<?php echo esc_url( $proxy_url ); ?>" alt="" />
+							<a href="<?php echo esc_url( $permalink ); ?>" target="_blank" rel="noopener noreferrer">
+								<img src="<?php echo esc_url( $image_url ); ?>" alt="" />
 							</a>
 						</figure>
 					</li>
@@ -664,12 +1108,16 @@ function gutenberg_instagram_post_grid_render_gallery( $atts ) {
 function gutenberg_instagram_post_grid_shortcode( $atts ) {
 	$atts = shortcode_atts( array(
 		'username'      => '',
+		'source'        => 'username',
+		'feed_url'      => '',
 		'columns'       => 4,
 		'count'         => 12,
 		'cropped'       => 'yes',
 		'showFollowers' => false,
 	), $atts, 'instagram_post_grid' );
 
+	$atts['sourceType']    = $atts['source'];
+	$atts['feedUrl']       = $atts['feed_url'];
 	$atts['showFollowers'] = (bool) $atts['showFollowers'];
 
 	return gutenberg_instagram_post_grid_render_gallery( $atts );

@@ -3,6 +3,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Fragment, useState, useEffect } from '@wordpress/element';
 import {
 	TextControl,
+	SelectControl,
 	ToggleControl,
 	RangeControl,
 	PanelBody,
@@ -40,9 +41,29 @@ const fnum = ( x ) => {
 	return '1T+';
 };
 
-const getProxyUrl = ( url ) => {
+const SOCIAL_DOMAINS = [
+	'fbcdn.net',
+	'instagram.com',
+	'cdninstagram.com',
+	'twimg.com',
+	'twitter.com',
+	'fb.cdn',
+];
+
+const getImageSrc = ( url ) => {
 	if ( ! url ) {
 		return '';
+	}
+	try {
+		const host = new URL( url ).hostname;
+		const needsProxy = SOCIAL_DOMAINS.some( ( domain ) =>
+			host.includes( domain )
+		);
+		if ( ! needsProxy ) {
+			return url;
+		}
+	} catch ( e ) {
+		return url;
 	}
 	const root =
 		typeof window !== 'undefined' &&
@@ -58,6 +79,12 @@ const getProxyUrl = ( url ) => {
 };
 
 const InstaPanel = ( { props, getUserInfo, error, isLoading } ) => {
+	const sourceType = props.attributes.sourceType || 'username';
+	const canFetch =
+		sourceType === 'graph_api' ||
+		( sourceType === 'feed' && Boolean( props.attributes.feedUrl ) ) ||
+		( sourceType === 'username' && Boolean( props.attributes.userName ) );
+
 	return (
 		<PanelBody
 			title={ __(
@@ -72,13 +99,60 @@ const InstaPanel = ( { props, getUserInfo, error, isLoading } ) => {
 				</Notice>
 			) }
 			<PanelRow>
-				<strong>
-					{ __(
-						'Note: This will only work for public Instagram accounts.',
+				<SelectControl
+					label={ __(
+						'Data Source',
 						'gutenberg-instagram-post-grid'
 					) }
-				</strong>
+					value={ sourceType }
+					options={ [
+						{
+							label: __(
+								'Instagram Graph API (Settings Token)',
+								'gutenberg-instagram-post-grid'
+							),
+							value: 'graph_api',
+						},
+						{
+							label: __(
+								'RSS / JSON Feed URL',
+								'gutenberg-instagram-post-grid'
+							),
+							value: 'feed',
+						},
+						{
+							label: __(
+								'Public Username (Best Effort)',
+								'gutenberg-instagram-post-grid'
+							),
+							value: 'username',
+						},
+					] }
+					onChange={ ( val ) =>
+						props.setAttributes( { sourceType: val } )
+					}
+				/>
 			</PanelRow>
+			{ sourceType === 'username' && (
+				<PanelRow>
+					<strong>
+						{ __(
+							'Note: Instagram frequently blocks unauthenticated scraping. Use Graph API or an RSS/JSON Feed URL if fetching fails.',
+							'gutenberg-instagram-post-grid'
+						) }
+					</strong>
+				</PanelRow>
+			) }
+			{ sourceType === 'graph_api' && (
+				<PanelRow>
+					<p>
+						{ __(
+							'Configure your Access Token under Settings -> Social Gallery Block.',
+							'gutenberg-instagram-post-grid'
+						) }
+					</p>
+				</PanelRow>
+			) }
 			<PanelRow>
 				<ToggleControl
 					checked={ props.attributes.showFollowers }
@@ -132,31 +206,55 @@ const InstaPanel = ( { props, getUserInfo, error, isLoading } ) => {
 					max={ 12 }
 				/>
 			</PanelRow>
-			<PanelRow>
-				<TextControl
-					value={ props.attributes.userName }
-					label={ __(
-						'Enter Instagram username',
-						'gutenberg-instagram-post-grid'
-					) }
-					onChange={ ( val ) =>
-						props.setAttributes( { userName: val } )
-					}
-					onKeyDown={ ( e ) => {
-						if ( e.key === 'Enter' ) {
-							e.preventDefault();
-							getUserInfo();
+			{ sourceType === 'feed' ? (
+				<PanelRow>
+					<TextControl
+						value={ props.attributes.feedUrl || '' }
+						label={ __(
+							'RSS or JSON Feed URL',
+							'gutenberg-instagram-post-grid'
+						) }
+						placeholder="https://example.com/instagram-feed.json"
+						onChange={ ( val ) =>
+							props.setAttributes( { feedUrl: val } )
 						}
-					} }
-				/>
-			</PanelRow>
-			{ props.attributes.userName ? (
+						onKeyDown={ ( e ) => {
+							if ( e.key === 'Enter' ) {
+								e.preventDefault();
+								getUserInfo( true );
+							}
+						} }
+					/>
+				</PanelRow>
+			) : (
+				sourceType === 'username' && (
+					<PanelRow>
+						<TextControl
+							value={ props.attributes.userName || '' }
+							label={ __(
+								'Enter Instagram username',
+								'gutenberg-instagram-post-grid'
+							) }
+							onChange={ ( val ) =>
+								props.setAttributes( { userName: val } )
+							}
+							onKeyDown={ ( e ) => {
+								if ( e.key === 'Enter' ) {
+									e.preventDefault();
+									getUserInfo( true );
+								}
+							} }
+						/>
+					</PanelRow>
+				)
+			) }
+			{ canFetch ? (
 				<PanelRow>
 					<Button
 						isPrimary
 						isBusy={ isLoading }
 						disabled={ isLoading }
-						onClick={ () => getUserInfo() }
+						onClick={ () => getUserInfo( true ) }
 					>
 						{ __(
 							'Fetch Details',
@@ -249,6 +347,11 @@ const InstagramEmbed = ( {
 						.map( ( value, key ) => {
 							const shortcode =
 								value.node.shortcode || value.node.code || '';
+							const permalink =
+								value.node.permalink ||
+								( shortcode
+									? `https://www.instagram.com/p/${ shortcode }/`
+									: '#' );
 							const displayUrl =
 								value.node.display_url ||
 								value.node.display_uri ||
@@ -259,12 +362,12 @@ const InstagramEmbed = ( {
 								<li key={ key } className="blocks-gallery-item">
 									<figure>
 										<a
-											href={ `https://www.instagram.com/p/${ shortcode }/` }
+											href={ permalink }
 											target="_blank"
 											rel="noopener noreferrer"
 										>
 											<img
-												src={ getProxyUrl(
+												src={ getImageSrc(
 													displayUrl
 												) }
 												alt={ captionText }
@@ -302,20 +405,51 @@ registerBlockType( metadata.name, {
 		const [ error, setError ] = useState( null );
 		const [ isLoading, setIsLoading ] = useState( false );
 
-		const getUserInfo = async () => {
-			let userName = props.attributes.userName;
-			userName =
-				typeof userName !== 'undefined'
-					? userName.replace( /^@/, '' ).trim()
-					: 'instagram';
+		const getUserInfo = async ( forceRefresh = false ) => {
+			const sourceType = props.attributes.sourceType || 'username';
+			const userName = ( props.attributes.userName || '' )
+				.replace( /^@/, '' )
+				.trim();
+			const feedUrl = ( props.attributes.feedUrl || '' ).trim();
+
+			if ( sourceType === 'username' && ! userName ) {
+				setError(
+					__(
+						'Please enter an Instagram username.',
+						'gutenberg-instagram-post-grid'
+					)
+				);
+				return;
+			}
+
+			if ( sourceType === 'feed' && ! feedUrl ) {
+				setError(
+					__(
+						'Please enter an RSS or JSON feed URL.',
+						'gutenberg-instagram-post-grid'
+					)
+				);
+				return;
+			}
+
 			setError( null );
 			setIsLoading( true );
 
 			try {
+				const query = {
+					source_type: sourceType,
+					username: userName,
+					feed_url: feedUrl,
+				};
+				if ( forceRefresh ) {
+					query.refresh = 1;
+				}
+
 				const response = await apiFetch( {
-					path: `instagram-post-grid/v1/fetch?username=${ encodeURIComponent(
-						userName
-					) }`,
+					path: addQueryArgs(
+						'instagram-post-grid/v1/fetch',
+						query
+					),
 					method: 'GET',
 				} );
 
@@ -336,7 +470,9 @@ registerBlockType( metadata.name, {
 				}
 
 				props.setAttributes( {
+					sourceType,
 					userName,
+					feedUrl,
 					userObject: {
 						userObject: response,
 						userObjectLoaded,
@@ -374,8 +510,13 @@ registerBlockType( metadata.name, {
 		};
 
 		useEffect( () => {
+			const sourceType = props.attributes.sourceType || 'username';
+			const hasTarget =
+				sourceType === 'graph_api' ||
+				Boolean( props.attributes.userName ) ||
+				Boolean( props.attributes.feedUrl );
 			if (
-				props.attributes.userName &&
+				hasTarget &&
 				( ! props.attributes.userObject ||
 					! props.attributes.userObject.userObjectLoaded )
 			) {
