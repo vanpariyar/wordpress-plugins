@@ -30,8 +30,8 @@ if [ -f "$PLUGIN_DIR/package.json" ]; then
 	( cd "$PLUGIN_DIR" && npm ci --legacy-peer-deps 2>/dev/null || npm install --legacy-peer-deps ) >&2
 	( cd "$PLUGIN_DIR" && npm run build --if-present ) >&2
 
-	if [ ! -f "$PLUGIN_DIR/build/block.json" ]; then
-		echo "Missing compiled block assets at $PLUGIN_DIR/build/block.json" >&2
+	if [ ! -d "$PLUGIN_DIR/build" ] || ! find "$PLUGIN_DIR/build" -name 'block.json' -print -quit | grep -q .; then
+		echo "Missing compiled block assets (block.json) in $PLUGIN_DIR/build/" >&2
 		exit 1
 	fi
 fi
@@ -44,8 +44,8 @@ if [ -f "$PLUGIN_DIR/.distignore" ]; then
 	bash "$MONOREPO_ROOT/scripts/apply-distignore.sh" "$STAGING_DIR" "$PLUGIN_DIR/.distignore"
 fi
 
-if [ -f "$PLUGIN_DIR/package.json" ] && [ ! -f "$STAGING_DIR/build/block.json" ]; then
-	echo "Staged package is missing build/block.json for $SLUG" >&2
+if [ -f "$PLUGIN_DIR/package.json" ] && ( [ ! -d "$STAGING_DIR/build" ] || ! find "$STAGING_DIR/build" -name 'block.json' -print -quit | grep -q . ); then
+	echo "Staged package is missing compiled block.json in build/ for $SLUG" >&2
 	exit 1
 fi
 

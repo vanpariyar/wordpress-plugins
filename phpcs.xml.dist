@@ -25,6 +25,13 @@
                 <value>Post_To_Speech</value>
                 <value>sahajanand_post_to_speech</value>
                 <value>Sahajanand_Post_To_Speech</value>
+                <value>gutenberg_instagram_post_grid</value>
+                <value>social_gallery_block</value>
+                <value>wppv</value>
+                <value>wp_post_views</value>
+                <value>WP_Post_Views</value>
+                <value>wp_post_view</value>
+                <value>Wp_post_view</value>
             </property>
         </properties>
     </rule>

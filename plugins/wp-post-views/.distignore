@@ -1,0 +1,35 @@
+# Development and VCS files
+.git
+.gitignore
+.github
+.distignore
+.pressshipignore
+.editorconfig
+.eslintrc*
+.prettierrc*
+.DS_Store
+
+# Package managers (not needed in the distributed plugin)
+node_modules
+package-lock.json
+package.json
+composer.json
+composer.lock
+vendor
+
+# Docs and local dev configs
+docker-compose.yml
+docs
+docs/**
+README.md
+_config.yml
+
+# Tests and PHPCS tooling
+tests
+phpunit.xml.dist
+phpcs.xml.dist
+install-wp-tests.sh
+
+# WordPress.org directory assets (deployed separately to SVN assets/)
+.wporg_assets
+.wporg_assets/**

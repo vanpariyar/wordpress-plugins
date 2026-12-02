@@ -80,8 +80,8 @@ jobs:
               bash "$MONOREPO_PATH/scripts/pack-plugin.sh" "$DIR" "$MONOREPO_PATH"
               mv "$MONOREPO_PATH/$DIR.zip" "$ZIP_NAME"
 
-              if ! unzip -l "$ZIP_NAME" | grep -q "$DIR/build/block.json"; then
-                echo "Release zip for $DIR is missing build/block.json" >&2
+              if ! unzip -l "$ZIP_NAME" | grep -qE "$DIR/build/(.*/)?block\.json$"; then
+                echo "Release zip for $DIR is missing compiled block.json in build/" >&2
                 exit 1
               fi
             else

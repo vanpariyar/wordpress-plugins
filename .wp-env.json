@@ -2,7 +2,9 @@
 	"core": "WordPress/WordPress",
 	"phpVersion": "8.2",
 	"plugins": [
-		"./plugins/sahajanand-post-to-speech"
+		"./plugins/sahajanand-post-to-speech",
+		"./plugins/social-gallery-block",
+		"./plugins/wp-post-views"
 	],
 	"config": {
 		"WP_DEBUG": true,

@@ -21,7 +21,9 @@ wordpress-plugins/
 │   ├── kitten-tts-api/                   # Self-hosted KittenTTS API (API mode)
 │   └── wordpress-local/                  # Local WordPress for plugin development
 ├── plugins/
-│   └── sahajanand-post-to-speech/        # Sahajanand Post to Speech Gutenberg block
+│   ├── sahajanand-post-to-speech/        # Sahajanand Post to Speech Gutenberg block
+│   ├── social-gallery-block/             # Social Gallery Block (Instagram, X/Twitter, RSS)
+│   └── wp-post-views/                    # WP Post Views counter + Gutenberg block
 ├── scripts/
 │   ├── bump-plugin-version.sh            # Version bump helper
 │   ├── stage-plugin.sh                   # Build + .distignore staging
@@ -43,8 +45,8 @@ wordpress-plugins/
 | Plugin | Description | WordPress.org |
 |--------|-------------|---------------|
 | [sahajanand-post-to-speech](plugins/sahajanand-post-to-speech/) | Convert posts to audio with a Gutenberg block — browser WASM or API mode | [wordpress.org/plugins/sahajanand-post-to-speech](https://wordpress.org/plugins/sahajanand-post-to-speech/) |
-
-**Current version:** 1.0.1
+| [social-gallery-block](plugins/social-gallery-block/) | Display public Instagram, X/Twitter, and RSS media feeds in Gutenberg blocks & shortcodes | [wordpress.org/plugins/social-gallery-block](https://wordpress.org/plugins/social-gallery-block/) |
+| [wp-post-views](plugins/wp-post-views/) | Track and display post/page views with Gutenberg block, shortcodes, and admin columns | [wordpress.org/plugins/wp-post-views](https://wordpress.org/plugins/wp-post-views/) |
 
 ---
 

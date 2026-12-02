@@ -20,9 +20,38 @@ permissions:
   contents: read
 
 jobs:
-  verify-sahajanand-post-to-speech:
-    name: Pack and validate sahajanand-post-to-speech
+  discover:
+    name: Discover plugins
     runs-on: ubuntu-latest
+    outputs:
+      plugins: ${{ steps.scan.outputs.plugins }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Find plugins
+        id: scan
+        run: |
+          PLUGINS='[]'
+          for DIR_PATH in plugins/*; do
+            [ -d "$DIR_PATH" ] || continue
+            MAIN_FILE="$(find "$DIR_PATH" -maxdepth 1 -name "*.php" -exec grep -l "Plugin Name:" {} \; | head -n 1)"
+            [ -n "$MAIN_FILE" ] || continue
+            SLUG="$(basename "$DIR_PATH")"
+            PLUGINS="$(echo "$PLUGINS" | jq -c --arg slug "$SLUG" '. + [$slug]')"
+          done
+          echo "plugins=$PLUGINS" >> "$GITHUB_OUTPUT"
+          echo "Discovered plugins: $PLUGINS"
+
+  verify:
+    name: Pack and validate ${{ matrix.plugin }}
+    needs: discover
+    if: needs.discover.outputs.plugins != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJson(needs.discover.outputs.plugins) }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -36,35 +65,50 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y jq
 
       - name: Pack plugin zip
-        run: bash scripts/pack-plugin.sh sahajanand-post-to-speech /tmp
+        run: bash scripts/pack-plugin.sh "${{ matrix.plugin }}" /tmp
 
       - name: Assert release zip includes compiled block assets
+        if: hashFiles(format('plugins/{0}/package.json', matrix.plugin)) != ''
         run: |
-          unzip -l /tmp/sahajanand-post-to-speech.zip | grep -q 'sahajanand-post-to-speech/build/block.json'
-          unzip -l /tmp/sahajanand-post-to-speech.zip | grep -q 'sahajanand-post-to-speech/build/index.js'
+          SLUG="${{ matrix.plugin }}"
+          unzip -l "/tmp/$SLUG.zip" | grep -qE "$SLUG/build/(.*/)?block\.json$"
+          unzip -l "/tmp/$SLUG.zip" | grep -qE "$SLUG/build/(.*/)?index\.js$"
           echo "Release zip contains build/ assets."
 
       - name: Assert release zip excludes dev-only paths
         run: |
-          if unzip -l /tmp/sahajanand-post-to-speech.zip | grep -q 'sahajanand-post-to-speech/node_modules/'; then
-            echo "node_modules should not be in the release zip" >&2
-            exit 1
-          fi
-          if unzip -l /tmp/sahajanand-post-to-speech.zip | grep -q 'sahajanand-post-to-speech/.wporg_assets/'; then
-            echo ".wporg_assets should not be in the release zip" >&2
-            exit 1
-          fi
+          SLUG="${{ matrix.plugin }}"
+          for FORBIDDEN in node_modules .wporg_assets .github; do
+            if unzip -l "/tmp/$SLUG.zip" | grep -q "$SLUG/$FORBIDDEN/"; then
+              echo "$FORBIDDEN should not be in the release zip" >&2
+              exit 1
+            fi
+          done
           echo "Release zip excludes dev-only paths."
 
       - name: Dry-run WordPress.org deploy staging
         run: |
-          VERSION="$(grep -i 'Version:' plugins/sahajanand-post-to-speech/sahajanand-post-to-speech.php | sed -E 's/.*Version:[[:space:]]*([0-9.]+).*/\1/' | tr -d '\r' | head -n 1)"
-          bash scripts/deploy-wordpress-org.sh sahajanand-post-to-speech "$VERSION" --dry-run
+          SLUG="${{ matrix.plugin }}"
+          if ! jq -e --arg slug "$SLUG" 'has($slug)' .github/wporg-plugins.json >/dev/null 2>&1; then
+            echo "$SLUG is not in .github/wporg-plugins.json; skipping WordPress.org dry-run."
+            exit 0
+          fi
+          MAIN_FILE="$(find "plugins/$SLUG" -maxdepth 1 -name "*.php" -exec grep -l "Plugin Name:" {} \; | head -n 1)"
+          VERSION="$(grep -i 'Version:' "$MAIN_FILE" | sed -E 's/.*Version:[[:space:]]*([0-9.]+).*/\1/' | tr -d '\r' | head -n 1)"
+          bash scripts/deploy-wordpress-org.sh "$SLUG" "$VERSION" --dry-run
 
       - name: Validate wporg asset filenames
         run: |
-          ASSETS="plugins/sahajanand-post-to-speech/.wporg_assets"
+          SLUG="${{ matrix.plugin }}"
+          ASSETS="plugins/$SLUG/.wporg_assets"
+          if [ ! -d "$ASSETS" ]; then
+            echo "No .wporg_assets directory for $SLUG; skipping."
+            exit 0
+          fi
           test -f "$ASSETS/banner-772x250.png"
           test -f "$ASSETS/icon-128x128.png"
           test -f "$ASSETS/screenshot-1.png"
+          if [ -f "$ASSETS/blueprints/blueprint.json" ]; then
+            jq empty "$ASSETS/blueprints/blueprint.json"
+          fi
           echo "WordPress.org asset files present."
