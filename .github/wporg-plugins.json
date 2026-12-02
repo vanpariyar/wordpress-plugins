@@ -1,5 +1,11 @@
 {
 	"sahajanand-post-to-speech": {
 		"slug": "sahajanand-post-to-speech"
+	},
+	"social-gallery-block": {
+		"slug": "social-gallery-block"
+	},
+	"wp-post-views": {
+		"slug": "wp-post-views"
 	}
 }

@@ -18,48 +18,82 @@ permissions:
   contents: read
 
 jobs:
-  deploy:
-    name: Deploy plugin assets to WordPress.org
+  discover:
+    name: Resolve changed plugins
     runs-on: ubuntu-latest
+    outputs:
+      plugins: ${{ steps.plugin.outputs.plugins }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0
 
-      - name: Resolve plugin slug
+      - name: Install jq
+        run: sudo apt-get update && sudo apt-get install -y jq
+
+      - name: Resolve plugin slugs
         id: plugin
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            SLUG="${{ github.event.inputs.plugin }}"
+            CANDIDATES="${{ github.event.inputs.plugin }}"
           else
-            # Path filter guarantees .wporg_assets changed in this commit; avoid github.event.before (often missing from shallow checkout).
-            CHANGED="$(git show --pretty="" --name-only HEAD)"
-            SLUG="$(echo "$CHANGED" | grep '^plugins/.*/\.wporg_assets/' | sed -E 's|^plugins/([^/]+)/\.wporg_assets/.*|\1|' | sort -u | head -n 1)"
+            BEFORE="${{ github.event.before }}"
+            SHA="${{ github.sha }}"
+            if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              CHANGED="$(git diff --name-only "$BEFORE" "$SHA")"
+            elif git rev-parse HEAD~1 >/dev/null 2>&1; then
+              CHANGED="$(git diff --name-only HEAD~1 HEAD)"
+            else
+              CHANGED="$(git show -m --first-parent --pretty="" --name-only HEAD)"
+            fi
+            CANDIDATES="$(echo "$CHANGED" | grep '^plugins/.*/\.wporg_assets/' | sed -E 's|^plugins/([^/]+)/\.wporg_assets/.*|\1|' | sort -u || true)"
           fi
 
-          if [ -z "$SLUG" ]; then
-            echo "Could not determine plugin slug from changed files." >&2
-            echo "Changed files in HEAD:" >&2
-            git show --pretty="" --name-only HEAD >&2 || true
+          PLUGINS='[]'
+          for SLUG in $CANDIDATES; do
+            [ -n "$SLUG" ] || continue
+            ASSETS_DIR="plugins/${SLUG}/.wporg_assets"
+            if [ ! -d "$ASSETS_DIR" ]; then
+              echo "Assets directory not found: $ASSETS_DIR" >&2
+              exit 1
+            fi
+            if [ -f .github/wporg-plugins.json ] && jq -e --arg slug "$SLUG" 'has($slug)' .github/wporg-plugins.json >/dev/null; then
+              PLUGINS="$(echo "$PLUGINS" | jq -c --arg slug "$SLUG" '. + [$slug]')"
+            else
+              echo "Skipping $SLUG (not enabled in .github/wporg-plugins.json)."
+            fi
+          done
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$PLUGINS" = "[]" ]; then
+            echo "Plugin '${{ github.event.inputs.plugin }}' is not configured for WordPress.org deploy." >&2
             exit 1
           fi
 
-          ASSETS_DIR="plugins/${SLUG}/.wporg_assets"
-          if [ ! -d "$ASSETS_DIR" ]; then
-            echo "Assets directory not found: $ASSETS_DIR" >&2
-            exit 1
-          fi
+          echo "Deploying assets for plugins: $PLUGINS"
+          echo "plugins=$PLUGINS" >> "$GITHUB_OUTPUT"
 
-          echo "Deploying assets for plugin: $SLUG"
-          echo "slug=$SLUG" >> "$GITHUB_OUTPUT"
-          echo "assets_dir=$ASSETS_DIR" >> "$GITHUB_OUTPUT"
+  deploy:
+    name: Deploy assets for ${{ matrix.plugin }}
+    needs: discover
+    if: needs.discover.outputs.plugins != '[]' && needs.discover.outputs.plugins != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJson(needs.discover.outputs.plugins) }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-      - name: WordPress.org assets deploy
-        uses: 10up/action-wordpress-plugin-asset-update@stable
+      - name: Install deploy tools
+        run: sudo apt-get update && sudo apt-get install -y subversion rsync jq
+
+      - name: Dry-run WordPress.org assets deploy
+        run: bash scripts/deploy-wordpress-org.sh "${{ matrix.plugin }}" --assets-only --dry-run
+
+      - name: Deploy WordPress.org assets to SVN
         env:
-          SVN_USERNAME: ${{ secrets.WORDPRESS_USERNAME }}
-          SVN_PASSWORD: ${{ secrets.WORDPRESS_PASSWORD }}
-          SLUG: ${{ steps.plugin.outputs.slug }}
-          ASSETS_DIR: ${{ steps.plugin.outputs.assets_dir }}
-          IGNORE_OTHER_FILES: true
+          WORDPRESS_USERNAME: ${{ secrets.WORDPRESS_USERNAME }}
+          WORDPRESS_PASSWORD: ${{ secrets.WORDPRESS_PASSWORD }}
+        run: bash scripts/deploy-wordpress-org.sh "${{ matrix.plugin }}" --assets-only

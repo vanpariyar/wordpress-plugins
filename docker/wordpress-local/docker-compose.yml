@@ -29,6 +29,8 @@ services:
       WORDPRESS_DEBUG: "1"
     volumes:
       - ../../plugins/sahajanand-post-to-speech:/var/www/html/wp-content/plugins/sahajanand-post-to-speech
+      - ../../plugins/social-gallery-block:/var/www/html/wp-content/plugins/social-gallery-block
+      - ../../plugins/wp-post-views:/var/www/html/wp-content/plugins/wp-post-views
       - ./config/wp-config.php:/var/www/html/wp-config.php:ro
       - ./config/wp-config-debug.php:/var/www/html/wp-config-debug.php:ro
       - ./entrypoint-local.sh:/usr/local/bin/entrypoint-local.sh:ro

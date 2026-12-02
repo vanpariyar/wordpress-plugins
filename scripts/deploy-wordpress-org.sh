@@ -16,6 +16,7 @@ usage() {
 	cat <<'EOF'
 Usage:
   scripts/deploy-wordpress-org.sh <plugin-slug> <version> [--dry-run]
+  scripts/deploy-wordpress-org.sh <plugin-slug> --assets-only [--dry-run]
 
 Environment:
   WORDPRESS_USERNAME   WordPress.org SVN username (required unless --dry-run)
@@ -23,16 +24,24 @@ Environment:
 EOF
 }
 
+resolve_assets_dir() {
+	local plugin_dir="$1"
+
+	if [ -d "$plugin_dir/.wporg_assets" ]; then
+		echo "$plugin_dir/.wporg_assets"
+	elif [ -d "$plugin_dir/.wordpress-org" ]; then
+		echo "$plugin_dir/.wordpress-org"
+	else
+		return 1
+	fi
+}
+
 sync_wporg_assets() {
 	local plugin_dir="$1"
 	local svn_assets_dir="$2"
 	local assets_src=""
 
-	if [ -d "$plugin_dir/.wporg_assets" ]; then
-		assets_src="$plugin_dir/.wporg_assets"
-	elif [ -d "$plugin_dir/.wordpress-org" ]; then
-		assets_src="$plugin_dir/.wordpress-org"
-	else
+	if ! assets_src="$(resolve_assets_dir "$plugin_dir")"; then
 		return 0
 	fi
 
@@ -80,8 +89,15 @@ if [ $# -lt 2 ]; then
 fi
 
 SLUG="$1"
-VERSION="${2#v}"
+ASSETS_ONLY=false
+VERSION=""
 DRY_RUN=false
+
+if [ "$2" = "--assets-only" ]; then
+	ASSETS_ONLY=true
+else
+	VERSION="${2#v}"
+fi
 
 if [ "${3:-}" = "--dry-run" ]; then
 	DRY_RUN=true
@@ -107,6 +123,79 @@ if [ "$DRY_RUN" = false ]; then
 	fi
 fi
 
+SVN_SLUG="$(jq -r --arg slug "$SLUG" '.[$slug].slug // $slug' "$CONFIG_FILE")"
+SVN_URL="${WPORG_SVN_URL:-https://plugins.svn.wordpress.org/${SVN_SLUG}/}"
+SVN_URL="${SVN_URL%/}/"
+
+STAGING_ROOT="$(mktemp -d)"
+SVN_DIR=""
+cleanup() {
+	rm -rf "$STAGING_ROOT"
+	if [ -n "$SVN_DIR" ]; then
+		rm -rf "$SVN_DIR"
+	fi
+}
+trap cleanup EXIT
+
+if [ "$ASSETS_ONLY" = true ]; then
+	ASSETS_SRC="$(resolve_assets_dir "$PLUGIN_DIR" || true)"
+	if [ -z "$ASSETS_SRC" ]; then
+		echo "No .wporg_assets/ or .wordpress-org/ directory found in $PLUGIN_DIR" >&2
+		exit 1
+	fi
+
+	echo "Preparing WordPress.org assets deploy for $SVN_SLUG from $ASSETS_SRC"
+
+	if [ "$DRY_RUN" = true ]; then
+		echo "Dry run: would sync WordPress.org assets to ${SVN_URL}assets/"
+		find "$ASSETS_SRC" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.gif' -o -iname '*.svg' -o -iname '*.json' \) | sort
+		exit 0
+	fi
+
+	if ! command -v svn >/dev/null 2>&1; then
+		echo "Subversion (svn) is required but not installed." >&2
+		exit 1
+	fi
+
+	SVN_AUTH_ARGS=(
+		--username "$WORDPRESS_USERNAME"
+		--password "$WORDPRESS_PASSWORD"
+		--no-auth-cache
+		--non-interactive
+	)
+
+	SVN_DIR="$(mktemp -d)"
+	echo "Checking out WordPress.org SVN repository..."
+	svn checkout --depth immediates "$SVN_URL" "$SVN_DIR" "${SVN_AUTH_ARGS[@]}"
+	(
+		cd "$SVN_DIR"
+		if svn info assets >/dev/null 2>&1; then
+			svn update --set-depth infinity assets "${SVN_AUTH_ARGS[@]}"
+		fi
+
+		sync_wporg_assets "$PLUGIN_DIR" "$SVN_DIR/assets"
+		set_asset_mime_types "$SVN_DIR"
+
+		svn add --force assets >/dev/null
+		while IFS= read -r missing_path; do
+			[ -n "$missing_path" ] || continue
+			svn rm --force "$missing_path" >/dev/null
+		done < <(svn status assets | awk '/^!/ {sub(/^![[:space:]]*/, ""); print}')
+
+		if [ -n "$(svn status assets)" ]; then
+			echo "Committing assets..."
+			svn commit assets \
+				-m "Update ${SVN_SLUG} WordPress.org assets from GitHub (${GITHUB_REPOSITORY:-local}@${GITHUB_SHA:-manual})" \
+				"${SVN_AUTH_ARGS[@]}"
+		else
+			echo "No asset changes to commit."
+		fi
+	)
+
+	echo "Deployed ${SVN_SLUG} assets to WordPress.org SVN."
+	exit 0
+fi
+
 MAIN_FILE="$(find "$PLUGIN_DIR" -maxdepth 1 -name "*.php" -exec grep -l "Plugin Name:" {} \; | head -n 1)"
 if [ -z "$MAIN_FILE" ]; then
 	echo "No plugin header found in $PLUGIN_DIR" >&2
@@ -119,21 +208,7 @@ if [ "$HEADER_VERSION" != "$VERSION" ]; then
 	exit 1
 fi
 
-STAGING_ROOT="$(mktemp -d)"
-SVN_DIR=""
-cleanup() {
-	rm -rf "$STAGING_ROOT"
-	if [ -n "$SVN_DIR" ]; then
-		rm -rf "$SVN_DIR"
-	fi
-}
-trap cleanup EXIT
-
 STAGING_DIR="$(bash "$MONOREPO_ROOT/scripts/stage-plugin.sh" "$SLUG" "$STAGING_ROOT")"
-
-SVN_SLUG="$(jq -r --arg slug "$SLUG" '.[$slug].slug // $slug' "$CONFIG_FILE")"
-SVN_URL="${WPORG_SVN_URL:-https://plugins.svn.wordpress.org/${SVN_SLUG}/}"
-SVN_URL="${SVN_URL%/}/"
 SVN_DIR="$(mktemp -d)"
 
 echo "Preparing WordPress.org deploy for $SVN_SLUG version $VERSION"
@@ -143,11 +218,14 @@ if [ "$DRY_RUN" = true ]; then
 	echo "Staged files:"
 	find "$STAGING_DIR" -type f | wc -l | awk '{print "  " $1 " files"}'
 	du -sh "$STAGING_DIR" | awk '{print "  " $1 " total"}'
-	if [ -f "$STAGING_DIR/build/block.json" ]; then
-		echo "  build/block.json: present"
-	else
-		echo "  build/block.json: missing" >&2
-		exit 1
+	if [ -f "$PLUGIN_DIR/package.json" ]; then
+		BLOCK_COUNT="$(find "$STAGING_DIR/build" -name 'block.json' 2>/dev/null | wc -l | tr -d ' ')"
+		if [ "$BLOCK_COUNT" -gt 0 ]; then
+			echo "  compiled block.json files: $BLOCK_COUNT"
+		else
+			echo "  compiled block.json files: missing" >&2
+			exit 1
+		fi
 	fi
 	exit 0
 fi
