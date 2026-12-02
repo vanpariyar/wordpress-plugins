@@ -1,11 +1,11 @@
-=== Sahajanand Post to Speech ===
+=== Sahajanand Post to Speech - Free Text to Speech Plugin ===
 Contributors: vanpariyar, alkesh7
 Donate link: https://vanpariyar.github.io
 Tags: audio, text-to-speech, gutenberg, speech, blog
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,7 +42,7 @@ https://github.com/vanpariyar/wordpress-plugins
 
 == Credits ==
 
-This plugin uses the open-source [KittenTTS](https://github.com/KittenML/KittenTTS) speech synthesis models from [KittenML](https://github.com/KittenML) and bundles [eSpeak-NG](https://github.com/espeak-ng/espeak-ng) (GPL-3.0-or-later) for browser phonemization.
+This plugin uses the open-source [KittenTTS](https://github.com/KittenML/KittenTTS) speech synthesis models and [KittenTTS-web](https://github.com/KittenML/KittenTTS-web) SDK from [KittenML](https://github.com/KittenML).
 
 Sahajanand Post to Speech is developed independently and is **not affiliated with, endorsed by, or sponsored by KittenML**.
 
@@ -52,7 +52,7 @@ This plugin may contact the following third-party services when generating audio
 
 **Browser mode (editor only)**
 
-* [Hugging Face](https://huggingface.co/) — downloads speech model files configured in settings (default models published by KittenML). ONNX Runtime and eSpeak-NG WASM files ship inside the plugin package.
+* [KittenTTS-web](https://github.com/KittenML/KittenTTS-web) / [Hugging Face](https://huggingface.co/) — downloads selected speech model files on first generation and caches them locally in the browser Cache API. KittenTTS Web SDK ships bundled inside the plugin.
 
 **API mode (server-side, when configured)**
 
@@ -101,6 +101,11 @@ Yes. Browser mode needs no special server software. API mode only requires `wp_r
 4. Block settings — Custom Post Content preview
 
 == Changelog ==
+
+= 1.1.0 =
+* Migrated browser TTS engine to the bundled KittenTTS Web SDK (`kittentts-web.js`).
+* Moved browser audio synthesis into a dedicated Web Worker (`TTSWorkerClient` / `tts-worker.js`) for improved UI responsiveness and progress reporting.
+* Added automated Playwright E2E and JS unit test suites for the block editor, settings, frontend player, and TTS worker.
 
 = 1.0.2 =
 * Confirmed compatibility with WordPress 7.0.

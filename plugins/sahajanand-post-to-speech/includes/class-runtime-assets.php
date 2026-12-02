@@ -17,6 +17,7 @@ class Sahajanand_Post_To_Speech_Runtime_Assets {
 	const ESPEAK_WASM_FILE = 'espeak-ng.wasm';
 	const ONNX_WASM_FILE   = 'ort-wasm-simd-threaded.wasm';
 	const ONNX_MJS_FILE    = 'ort-wasm-simd-threaded.mjs';
+	const KITTENTTS_FILE   = 'kittentts-web.js';
 
 	/**
 	 * Runtime files required for browser WASM inference.
@@ -24,11 +25,7 @@ class Sahajanand_Post_To_Speech_Runtime_Assets {
 	 * @return string[]
 	 */
 	public static function get_required_files() {
-		return array(
-			self::ESPEAK_WASM_FILE,
-			self::ONNX_WASM_FILE,
-			self::ONNX_MJS_FILE,
-		);
+		return self::get_onnx_files();
 	}
 
 	/**
@@ -61,11 +58,41 @@ class Sahajanand_Post_To_Speech_Runtime_Assets {
 	}
 
 	/**
-	 * Whether bundled runtime WASM is present in the plugin vendor directory.
+	 * Whether KittenTTS Web SDK bundle is present in the plugin vendor directory.
+	 *
+	 * @return bool
+	 */
+	public static function is_kittentts_installed() {
+		$plugin_path = defined( 'SAHAJANAND_POST_TO_SPEECH_PATH' )
+			? SAHAJANAND_POST_TO_SPEECH_PATH
+			: dirname( __DIR__ ) . '/';
+
+		return file_exists( $plugin_path . 'assets/vendor/kittentts/' . self::KITTENTTS_FILE );
+	}
+
+	/**
+	 * URL for the KittenTTS Web SDK script.
+	 *
+	 * @return string
+	 */
+	public static function get_kittentts_url() {
+		if ( ! defined( 'SAHAJANAND_POST_TO_SPEECH_URL' ) ) {
+			return '/wp-content/plugins/sahajanand-post-to-speech/assets/vendor/kittentts/' . self::KITTENTTS_FILE;
+		}
+
+		return SAHAJANAND_POST_TO_SPEECH_URL . 'assets/vendor/kittentts/' . self::KITTENTTS_FILE;
+	}
+
+	/**
+	 * Whether bundled runtime WASM or KittenTTS SDK is present in the plugin vendor directory.
 	 *
 	 * @return bool
 	 */
 	public static function is_installed() {
+		if ( self::is_kittentts_installed() ) {
+			return true;
+		}
+
 		return '' !== self::get_wasm_base_url();
 	}
 
@@ -75,15 +102,17 @@ class Sahajanand_Post_To_Speech_Runtime_Assets {
 	 * @return string Empty when WASM is not bundled.
 	 */
 	public static function get_wasm_base_url() {
-		if ( ! defined( 'SAHAJANAND_POST_TO_SPEECH_PATH' ) || ! defined( 'SAHAJANAND_POST_TO_SPEECH_URL' ) ) {
-			return '';
-		}
+		$plugin_path = defined( 'SAHAJANAND_POST_TO_SPEECH_PATH' )
+			? SAHAJANAND_POST_TO_SPEECH_PATH
+			: dirname( __DIR__ ) . '/';
+		$plugin_url  = defined( 'SAHAJANAND_POST_TO_SPEECH_URL' )
+			? SAHAJANAND_POST_TO_SPEECH_URL
+			: '/wp-content/plugins/sahajanand-post-to-speech/';
 
-		$onnx_vendor = SAHAJANAND_POST_TO_SPEECH_PATH . 'assets/vendor/onnxruntime-web';
-		$espeak_wasm = SAHAJANAND_POST_TO_SPEECH_PATH . 'assets/vendor/espeak-ng/' . self::ESPEAK_WASM_FILE;
+		$onnx_vendor = $plugin_path . 'assets/vendor/onnxruntime-web';
 
-		if ( self::directory_has_files( $onnx_vendor, self::get_onnx_files() ) && file_exists( $espeak_wasm ) ) {
-			return SAHAJANAND_POST_TO_SPEECH_URL . 'assets/vendor/onnxruntime-web';
+		if ( self::directory_has_files( $onnx_vendor, self::get_onnx_files() ) ) {
+			return rtrim( (string) $plugin_url, '/' ) . '/assets/vendor/onnxruntime-web';
 		}
 
 		return '';
@@ -92,13 +121,10 @@ class Sahajanand_Post_To_Speech_Runtime_Assets {
 	/**
 	 * URL for the eSpeak-NG WASM file.
 	 *
+	 * @deprecated 1.1.0 eSpeak-NG is superseded by KittenTTS Web SDK.
 	 * @return string
 	 */
 	public static function get_espeak_wasm_url() {
-		if ( ! self::is_installed() ) {
-			return '';
-		}
-
-		return SAHAJANAND_POST_TO_SPEECH_URL . 'assets/vendor/espeak-ng/' . self::ESPEAK_WASM_FILE;
+		return '';
 	}
 }

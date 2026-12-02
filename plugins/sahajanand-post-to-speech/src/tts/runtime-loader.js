@@ -2,61 +2,27 @@
  * Load external browser runtime libraries without bundling large WASM assets.
  */
 
-import { normalizePhonemeString } from './text-cleaner';
-
 /**
  * Editor settings object from PHP.
  *
- * @return {Record<string, unknown>|undefined}
+ * @return {Record<string, unknown>|undefined} Settings object.
  */
 function getSettings() {
 	return window.sahajanandPostToSpeechSettings;
 }
 
 /**
- * Resolve the bundled eSpeak-NG module URL from editor settings.
+ * Ensure bundled runtime assets are available before browser TTS.
  *
- * @return {string}
- */
-function getEspeakModuleUrl() {
-	const url = getSettings()?.espeakModuleUrl;
-
-	if ( ! url ) {
-		throw new Error(
-			'eSpeak-NG is not configured. Reinstall the plugin or run npm run build in the plugin directory.'
-		);
-	}
-
-	return url;
-}
-
-/**
- * Resolve the eSpeak-NG WASM URL (uploads, plugin vendor, or empty).
- *
- * @return {string}
- */
-function getEspeakWasmUrl() {
-	return getSettings()?.espeakWasmUrl || '';
-}
-
-/**
- * Point ONNX Runtime Web at local WASM/worker files.
- *
- * @param {typeof import('onnxruntime-web')} ort ONNX Runtime global.
- * @param {string}                             wasmBase Local directory (no trailing slash).
- */
-function configureOrtEnv( ort, wasmBase ) {
-	ort.env.wasm.wasmPaths = `${ wasmBase }/`;
-	ort.env.wasm.numThreads = 1;
-}
-
-/**
- * Ensure bundled runtime WASM is available before browser TTS.
- *
+ * @param {Record<string, unknown>} [settings] Optional runtime settings.
  * @return {Promise<void>}
  */
-export async function ensureRuntimeWasm() {
-	if ( getSettings()?.runtimeWasmInstalled ) {
+export async function ensureRuntimeWasm( settings ) {
+	if (
+		settings?.runtimeWasmInstalled ||
+		getSettings()?.runtimeWasmInstalled ||
+		window.KittenTTSWeb
+	) {
 		return;
 	}
 
@@ -65,101 +31,36 @@ export async function ensureRuntimeWasm() {
 	);
 }
 
-/**
- * Load ONNX Runtime Web locally.
- *
- * @return {Promise<typeof import('onnxruntime-web')>}
- */
-export async function loadOnnxRuntime() {
-	const settings = getSettings();
-	const scriptUrl = settings?.onnxScriptUrl;
-	const wasmBase = settings?.onnxWasmUrl;
-
-	if ( ! scriptUrl || ! wasmBase ) {
-		throw new Error( 'ONNX Runtime is not configured.' );
-	}
-
-	if ( window.ort ) {
-		configureOrtEnv( window.ort, wasmBase );
-		return window.ort;
-	}
-
-	await loadScript( scriptUrl );
-
-	if ( ! window.ort ) {
-		throw new Error( 'ONNX Runtime Web failed to load.' );
-	}
-
-	configureOrtEnv( window.ort, wasmBase );
-
-	return window.ort;
-}
+let kittenTtsPromise = null;
 
 /**
- * Load eSpeak-NG and phonemize text to IPA.
+ * Load KittenTTS Web SDK.
  *
- * @param {string} text Input text.
- * @return {Promise<string>}
+ * @return {Promise<typeof window.KittenTTSWeb>} KittenTTSWeb namespace.
  */
-export async function phonemizeWithEspeak( text ) {
-	const ESpeakNg = await loadESpeakNgFactory();
-	const wasmUrl = getEspeakWasmUrl();
-	const instance = await ESpeakNg( {
-		...( wasmUrl
-			? {
-					locateFile: ( file ) =>
-						file === 'espeak-ng.wasm' ? wasmUrl : file,
-			  }
-			: {} ),
-		arguments: [
-			'--phonout',
-			'phonemes_out',
-			'--sep=',
-			'-q',
-			'-b=1',
-			'--ipa=3',
-			'-v',
-			'en-us',
-			text,
-		],
-	} );
+export async function loadKittenTTSWeb() {
+	if ( window.KittenTTSWeb ) {
+		return window.KittenTTSWeb;
+	}
 
-	return normalizePhonemeString(
-		instance.FS.readFile( 'phonemes_out', { encoding: 'utf8' } ).trim()
-	);
-}
+	if ( ! kittenTtsPromise ) {
+		kittenTtsPromise = ( async () => {
+			const settings = getSettings();
+			const scriptUrl =
+				settings?.kittenTtsScriptUrl ||
+				'/wp-content/plugins/sahajanand-post-to-speech/assets/vendor/kittentts/kittentts-web.js';
 
-let espeakFactoryPromise = null;
+			await loadScript( scriptUrl );
 
-/**
- * Load the eSpeak-NG factory function once.
- *
- * @return {Promise<Function>}
- */
-async function loadESpeakNgFactory() {
-	if ( ! espeakFactoryPromise ) {
-		espeakFactoryPromise = ( async () => {
-			if ( window.ESpeakNG ) {
-				return window.ESpeakNG;
+			if ( ! window.KittenTTSWeb ) {
+				throw new Error( 'Failed to initialize KittenTTS Web SDK.' );
 			}
 
-			const module = await import(
-				/* webpackIgnore: true */
-				getEspeakModuleUrl()
-			);
-			const factory = module.default || module.ESpeakNG;
-
-			if ( typeof factory !== 'function' ) {
-				throw new Error( 'eSpeak-NG module did not export a factory function.' );
-			}
-
-			window.ESpeakNG = factory;
-
-			return factory;
+			return window.KittenTTSWeb;
 		} )();
 	}
 
-	return espeakFactoryPromise;
+	return kittenTtsPromise;
 }
 
 /**
@@ -178,7 +79,9 @@ function loadScript( src ) {
 				return;
 			}
 
-			existing.addEventListener( 'load', () => resolve(), { once: true } );
+			existing.addEventListener( 'load', () => resolve(), {
+				once: true,
+			} );
 			existing.addEventListener(
 				'error',
 				() => reject( new Error( `Failed to load ${ src }` ) ),

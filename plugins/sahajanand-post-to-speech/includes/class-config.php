@@ -90,6 +90,7 @@ class Sahajanand_Post_To_Speech_Config {
 			'voiceAliases'         => self::get_voice_aliases(),
 			'apiConfigured'        => self::MODE_API === $mode && self::is_api_configured(),
 			'pricePerRequest'      => (float) get_option( 'sahajanand_post_to_speech_price_per_request', 0 ),
+			'kittenTtsScriptUrl'   => self::get_kittentts_script_url(),
 			'espeakModuleUrl'      => self::get_espeak_module_url(),
 			'espeakWasmUrl'        => Sahajanand_Post_To_Speech_Runtime_Assets::get_espeak_wasm_url(),
 			'onnxScriptUrl'        => self::get_onnx_script_url(),
@@ -99,29 +100,32 @@ class Sahajanand_Post_To_Speech_Config {
 	}
 
 	/**
-	 * URL to the bundled eSpeak-NG ES module (editor only).
+	 * URL to the bundled KittenTTS Web SDK script (editor only).
 	 *
 	 * @return string
 	 */
-	public static function get_espeak_module_url() {
-		if ( defined( 'SAHAJANAND_POST_TO_SPEECH_URL' ) ) {
-			return SAHAJANAND_POST_TO_SPEECH_URL . 'assets/vendor/espeak-ng/espeak-ng.js';
-		}
+	public static function get_kittentts_script_url() {
+		return Sahajanand_Post_To_Speech_Runtime_Assets::get_kittentts_url();
+	}
 
-		return '/wp-content/plugins/sahajanand-post-to-speech/assets/vendor/espeak-ng/espeak-ng.js';
+	/**
+	 * URL to the bundled eSpeak-NG ES module (editor only).
+	 *
+	 * @deprecated 1.1.0 eSpeak-NG is superseded by KittenTTS Web SDK.
+	 * @return string
+	 */
+	public static function get_espeak_module_url() {
+		return '';
 	}
 
 	/**
 	 * URL to the bundled ONNX Runtime Web script (editor only).
 	 *
+	 * @deprecated 1.1.0 Superseded by KittenTTS Web SDK.
 	 * @return string
 	 */
 	public static function get_onnx_script_url() {
-		if ( defined( 'SAHAJANAND_POST_TO_SPEECH_URL' ) ) {
-			return SAHAJANAND_POST_TO_SPEECH_URL . 'assets/vendor/onnxruntime-web/ort.min.js';
-		}
-
-		return '/wp-content/plugins/sahajanand-post-to-speech/assets/vendor/onnxruntime-web/ort.min.js';
+		return '';
 	}
 
 	/**
