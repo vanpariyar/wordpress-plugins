@@ -5,7 +5,7 @@ Tags: audio, text-to-speech, gutenberg, speech, blog
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -101,6 +101,11 @@ Yes. Browser mode needs no special server software. API mode only requires `wp_r
 4. Block settings — Custom Post Content preview
 
 == Changelog ==
+
+= 1.1.0 =
+* Migrated browser TTS engine to the bundled KittenTTS Web SDK (`kittentts-web.js`).
+* Moved browser audio synthesis into a dedicated Web Worker (`TTSWorkerClient` / `tts-worker.js`) for improved UI responsiveness and progress reporting.
+* Added automated Playwright E2E and JS unit test suites for the block editor, settings, frontend player, and TTS worker.
 
 = 1.0.2 =
 * Confirmed compatibility with WordPress 7.0.

@@ -3,7 +3,7 @@
  * Plugin Name:       Sahajanand Post to Speech
  * Plugin URI:        https://wordpress.org/plugins/sahajanand-post-to-speech/
  * Description:       Convert post content or custom text to speech with Sahajanand Post to Speech and embed an audio player using a Gutenberg block.
- * Version:           1.0.2
+ * Version:           1.1.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Ronak Vanpariya
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SAHAJANAND_POST_TO_SPEECH_VERSION', '1.0.2' );
+define( 'SAHAJANAND_POST_TO_SPEECH_VERSION', '1.1.0' );
 define( 'SAHAJANAND_POST_TO_SPEECH_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SAHAJANAND_POST_TO_SPEECH_URL', plugin_dir_url( __FILE__ ) );
 
