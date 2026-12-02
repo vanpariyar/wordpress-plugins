@@ -1,29 +1,71 @@
-=== Social Gallery Block ===
+=== Social Gallery Block – Instagram, Twitter & RSS Feed Gallery ===
 Contributors: vanpariyar
-Tags: instagram, gallery, twitter, rss, facebook
+Tags: instagram, social feed, twitter, rss, gallery
 Requires at least: 5.0
-Requires PHP: 7.0
+Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 2.2.0
+Stable tag: 2.2.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Embed your public Instagram, Twitter (X), and RSS media feeds into your website using beautiful grid layouts. Works as Gutenberg Blocks or Shortcodes.
+Display Instagram feeds (Graph API or RSS/JSON), Twitter (X) media, and RSS photo galleries in responsive Gutenberg blocks or shortcodes.
 
 == Description ==
 
-Social Gallery Block is a lightweight and powerful WordPress plugin designed to showcase your social media content effortlessly. It supports Instagram, Twitter (X), and RSS feeds (perfect for Facebook Pages).
+**Social Gallery Block** is a lightweight WordPress **social media feed and photo gallery** plugin. Showcase your **Instagram feed**, **Twitter (X) media feed**, and **RSS / Facebook Page feed** in responsive grid layouts using native Gutenberg blocks or the `[instagram_post_grid]` shortcode.
 
 ### Key Features:
-* **Multi-Platform:** Dedicated blocks for Instagram, Twitter, and RSS Gallery.
-* **No App Hassle:** Fetch public profile details from Instagram and Twitter without needing to create complex API Apps.
-* **RSS/Facebook Support:** Use any RSS feed (or FB-to-RSS bridge) to display a media gallery.
-* **Performance First:** Features built-in 1-hour transient caching to speed up your site and avoid rate-limiting.
-* **Dynamic Rendering:** Galleries update automatically on the frontend without needing to re-save posts.
-* **Privacy & Security:** Uses a server-side proxy to serve images, preventing CORS issues and protecting your visitors' privacy.
-* **Highly Customizable:** Control columns, post counts, and image cropping directly from the editor.
+* **3 Dedicated Social Feed Blocks:** Includes **Social Gallery Block** (Instagram), **Twitter Gallery** (X media grid), and **RSS Gallery** (any RSS 2.0 / Atom feed, ideal for Facebook Pages via RSS bridges).
+* **Flexible Instagram Sources:** Connect an official **Instagram Graph API** access token under **Settings → Social Gallery Block**, load posts from any **RSS / JSON Feed URL** (such as RSS-Bridge or JSON Feed), or fetch public usernames.
+* **Twitter (X) & RSS Without Paid APIs:** Embed public X/Twitter photo grids and RSS media feeds without paid developer API subscriptions.
+* **Shortcode & Page Builder Ready:** Use `[instagram_post_grid]` (`source`, `username`, `feed_url`, `columns`, `count`, `cropped`, `showFollowers`) in Elementor, Divi, WPBakery, Classic Editor, widgets, or theme templates.
+* **1-Hour Transient Caching:** Caches social feed responses in WordPress transients to keep page loads fast and avoid rate limits, with instant manual refresh via **Fetch Details**.
+* **Privacy-Friendly Image Proxy:** Routes Instagram, Facebook, and Twitter CDN media through a built-in REST proxy to prevent CORS/CORP broken images and block third-party visitor tracking.
+* **Responsive Grid Controls:** Customize columns (1–8 for Instagram, 1–6 for Twitter/RSS), post count (1–12), square 1:1 image cropping, and follower count badge.
+
+### Documentation & Support
+
+User documentation and guides:
+https://vanpariyar.github.io/wordpress-plugins/social-gallery-block/
+
+Source code and issue tracker:
+https://github.com/vanpariyar/wordpress-plugins
+
+== Frequently Asked Questions ==
+
+= How do I display an Instagram feed reliably? =
+
+Go to **Settings → Social Gallery Block** to add an **Instagram Graph API** access token for your connected account, or set the block **Data Source** to **RSS / JSON Feed URL** to use a public RSS-Bridge or JSON Feed URL.
+
+= Can I use Social Gallery Block with Elementor, Divi, or Classic Editor? =
+
+Yes. Insert the `[instagram_post_grid]` shortcode anywhere (for example `[instagram_post_grid source="graph_api" columns="4" count="8"]` or `[instagram_post_grid source="feed" feed_url="https://example.com/feed.json"]`).
+
+= How do I display a Facebook Page feed? =
+
+Use the **RSS Gallery** block with an RSS feed URL generated from your public Facebook Page using an RSS bridge such as RSS-Bridge or RSS.app.
+
+= How often does the gallery cache update? =
+
+Instagram and Twitter feeds are cached for 1 hour using WordPress transients, and RSS feeds use WordPress core's 12-hour `fetch_feed()` cache. Click **Fetch Details** in the Gutenberg editor to bypass cache immediately.
+
+== Installation ==
+
+1. Upload the plugin folder to `/wp-content/plugins/social-gallery-block/` or install from the WordPress plugin directory.
+2. Activate the plugin through the **Plugins** screen.
+3. Optional (for Instagram Graph API): go to **Settings → Social Gallery Block** and save your Instagram Graph API access token.
+4. Edit any post or page, insert **Social Gallery Block**, **Twitter Gallery**, or **RSS Gallery**, choose your source, and publish.
+
+== Screenshots ==
+
+1. Social Gallery Block in the Gutenberg editor showing the Data Source selector and live grid preview
+2. Settings → Social Gallery Block screen for configuring an Instagram Graph API Access Token
+3. Responsive gallery grid rendered on the frontend
+4. RSS Gallery block rendering a live feed grid inside the Gutenberg editor
 
 == Changelog ==
+= 2.2.1 =
+* Version Update
 
 = 2.2.0 =
 * NEW: Added Twitter Gallery block (No API key required).

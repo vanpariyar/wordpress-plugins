@@ -20,6 +20,7 @@ wordpress-plugins/
 ├── docker/
 │   ├── kitten-tts-api/                   # Self-hosted KittenTTS API (API mode)
 │   └── wordpress-local/                  # Local WordPress for plugin development
+├── docs/                                 # Shared VitePress user documentation site
 ├── plugins/
 │   ├── sahajanand-post-to-speech/        # Sahajanand Post to Speech Gutenberg block
 │   ├── social-gallery-block/             # Social Gallery Block (Instagram, X/Twitter, RSS)

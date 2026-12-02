@@ -9,8 +9,16 @@
 	"description": "Instagram Post Grid Block.",
 	"keywords": [ "Instagram Post Grid", "vanpariyar", "Social Gallery" ],
 	"attributes": {
+		"sourceType": {
+			"type": "string",
+			"default": "username"
+		},
 		"userName": {
 			"type": "string"
+		},
+		"feedUrl": {
+			"type": "string",
+			"default": ""
 		},
 		"column": {
 			"type": "integer",

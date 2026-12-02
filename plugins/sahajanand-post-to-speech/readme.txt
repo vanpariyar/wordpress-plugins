@@ -1,7 +1,7 @@
-=== Sahajanand Post to Speech - Free Text to Speech Plugin ===
+=== Sahajanand Post to Speech – Free Text to Speech & Audio Player ===
 Contributors: vanpariyar, alkesh7
 Donate link: https://vanpariyar.github.io
-Tags: audio, text-to-speech, gutenberg, speech, blog
+Tags: text-to-speech, tts, audio, gutenberg, accessibility
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
@@ -9,35 +9,45 @@ Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Convert posts into natural-sounding audio with a Gutenberg block — generate speech in the browser or via your own TTS API, no subscription needed.
+Convert WordPress posts to natural text-to-speech (TTS) audio with a Gutenberg block. Generate speech free in your browser or via your own TTS API.
 
 == Description ==
 
-Sahajanand Post to Speech helps you convert WordPress posts into listenable audio. Add the **Sahajanand Post To Speech** block, generate speech from your post content, and visitors get a simple audio player — no post text is shown on the frontend.
+**Sahajanand Post to Speech** is a free WordPress **text-to-speech (TTS)** plugin that turns blog posts, articles, and custom text into natural-sounding audio. Add the **Sahajanand Post To Speech** Gutenberg block, generate speech from your post content, and visitors get a clean audio player — no duplicated post text is shown on the frontend.
 
-**Features**
+Improve site **accessibility**, boost reader engagement, and let visitors listen to your articles as audio with zero monthly subscriptions.
 
-* Gutenberg block for post-to-audio conversion
-* **Post content** or **custom text** as the audio source
-* Frontend shows only the audio player (no duplicated post text)
-* Browser (WASM) or external API generation modes
-* 8 built-in voices with adjustable speed
-* Generated audio saved to the WordPress media library
+**Key Features**
+
+* **Text to Speech Gutenberg Block** — convert entire blog posts or custom text to spoken audio directly inside the block editor.
+* **Free Browser TTS (WASM + Web Worker)** — synthesize speech locally in your browser using ONNX Runtime Web and the bundled KittenTTS Web SDK with no server-side TTS engine required.
+* **Optional Self-Hosted TTS API Mode** — proxy requests from WordPress to your own KittenTTS-compatible HTTP API for long posts or low-powered devices while keeping your API key on the server.
+* **8 Built-In Voices & Speed Control** — choose from 8 natural voices (`Bella`, `Jasper`, `Luna`, `Bruno`, `Rosie`, `Hugo`, `Kiki`, `Leo`) and adjust playback speed (`0.5x` – `2.0x`).
+* **Media Library Storage** — generated WAV audio is uploaded directly to your WordPress Media Library for fast, reliable frontend playback.
+* **Clean Audio Player** — visitors see only the embedded WordPress audio player on the frontend.
 
 **Generation modes**
 
-* **Browser (WASM)** — runs in the block editor using ONNX Runtime Web. No server-side TTS engine required. Speech models are downloaded on first use.
-* **API** — proxies requests to a compatible HTTP TTS API you host. Useful for long posts or low-powered devices. Your API key stays on the server.
+* **Browser (WASM)** — runs inside the editor using ONNX Runtime Web and a dedicated Web Worker (`tts-worker.js`) so the UI stays responsive. Speech models are downloaded once and cached in the browser.
+* **API** — proxies requests via `wp_remote_post()` to a compatible HTTP TTS service you host. Useful for long-form articles or teams sharing one API server.
+
+**Use Cases**
+
+* Audio blog posts and listenable news articles
+* Accessibility enhancements for visually impaired or auditory readers
+* Podcast-style article narration without external SaaS fees
 
 
 ### Tutorial
 
 [youtube https://youtu.be/V0eXbLQloZM]
 
-### Contribute
+### Documentation & Contribute
+
+User guides and documentation:
+https://vanpariyar.github.io/wordpress-plugins/sahajanand-post-to-speech/
 
 Development happens on GitHub. Bug reports, feature requests, and pull requests are welcome:
-
 https://github.com/vanpariyar/wordpress-plugins
 
 == Credits ==
@@ -95,10 +105,10 @@ Yes. Browser mode needs no special server software. API mode only requires `wp_r
 
 == Screenshots ==
 
-1. Sahajanand Post To Speech block in the editor with post content preview
-2. Block settings — browser and API mode options
-3. Plugin Settings page Preview
-4. Block settings — Custom Post Content preview
+1. Inserting the Sahajanand Post To Speech block in the Gutenberg editor
+2. Custom text mode with Audio source and Voice settings in the block sidebar
+3. Plugin Settings screen — Generation Mode, Browser model, and Default voice
+4. Post content preview mode with Audio source and Voice settings in the block sidebar
 
 == Changelog ==
 

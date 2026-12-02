@@ -13,8 +13,16 @@
     "Social Gallery"
   ],
   "attributes": {
+    "sourceType": {
+      "type": "string",
+      "default": "username"
+    },
     "userName": {
       "type": "string"
+    },
+    "feedUrl": {
+      "type": "string",
+      "default": ""
     },
     "column": {
       "type": "integer",

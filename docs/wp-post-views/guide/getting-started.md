@@ -21,14 +21,14 @@ You can install WP Post Views using one of the following methods:
 
 Once activated, the plugin starts tracking views immediately for your posts and pages. You can see the view counts directly in your admin post list.
 
-![Post Views Admin Column](/screenshot-3.png)
+![Post Views Admin Column](/wp-post-views/screenshot-1.png)
 *Post Views column in the WordPress admin post list.*
 
 ## Configuration
 
-To customize how the plugin works, navigate to **Settings > WP Post Views**.
+To customize how the plugin works, navigate to **Settings > Wp Post Views Settings**.
 
-![Settings Page](/screenshot-2.png)
+![Settings Page](/wp-post-views/screenshot-2.png)
 *Main plugin settings page showing post type selection and IP filtering.*
 
-For more details on configuration, see the [Configuration Guide](./configuration).
+For more details on configuration, see the [Configuration Guide](/wp-post-views/guide/configuration).
