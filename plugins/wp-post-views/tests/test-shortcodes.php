@@ -25,6 +25,9 @@ class Test_Shortcodes extends WP_UnitTestCase {
 		$output = do_shortcode( '[WPPV-TOTAL-VIEWS]' );
 		$this->assertEquals( '123', $output );
 
+		update_post_meta( $post_id, 'entry_views', 1234 );
+		$this->assertEquals( number_format_i18n( 1234 ), do_shortcode( '[WPPV-TOTAL-VIEWS]' ) );
+
 		wp_reset_postdata();
 	}
 
