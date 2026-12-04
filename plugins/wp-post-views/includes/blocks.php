@@ -54,7 +54,7 @@ class WP_Post_Views_Blocks {
 
 		$meta_key       = 'entry_views';
 		$view_post_meta = get_post_meta( $post_id, $meta_key, true );
-		$views          = ! empty( $view_post_meta ) ? $view_post_meta : 0;
+		$views          = absint( $view_post_meta );
 
 		$wrapper_attributes = get_block_wrapper_attributes();
 

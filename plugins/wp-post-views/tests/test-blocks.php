@@ -68,4 +68,22 @@ class Test_Blocks extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( '0', $output );
 	}
+
+	/**
+	 * Test the render callback safely handles non-numeric legacy entry_views meta.
+	 */
+	public function test_render_post_views_block_sanitizes_xss_payload() {
+		$post_id = $this->factory->post->create();
+
+		remove_filter( 'sanitize_post_meta_entry_views', 'absint' );
+		update_post_meta( $post_id, 'entry_views', '<script>alert(1)</script>' );
+		add_filter( 'sanitize_post_meta_entry_views', 'absint' );
+
+		$GLOBALS['post'] = get_post( $post_id );
+
+		$output = $this->blocks->render_post_views_block( array(), '' );
+
+		$this->assertStringContainsString( '>0<', $output );
+		$this->assertStringNotContainsString( '<script>', $output );
+	}
 }

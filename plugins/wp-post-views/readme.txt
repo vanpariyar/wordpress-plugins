@@ -4,7 +4,7 @@ Tags: post views, views counter, page views, analytics, stats
 Requires at least: 5.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 1.23.5
+Stable tag: 1.23.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://paypal.me/vanpariyar
@@ -82,6 +82,9 @@ Yes, it's designed with performance in mind. It uses efficient database queries 
 7. Using the `[WPPV-TOTAL-VIEWS]` shortcode inside the Shortcode block
 
 == Changelog ==
+= 1.23.6 - 04/December/2026 =
+- Security: Fixed Stored XSS vulnerability via `entry_views` post meta by sanitizing meta on save and escaping/casting output in `[WPPV-TOTAL-VIEWS]` shortcode and Post Views block.
+
 = 1.23.5 - 02/December/2026 =
 - Version Bump
 

@@ -11,7 +11,7 @@
  * Plugin Name:       WP Post Views
  * Plugin URI:        https://github.com/vanpariyar/wp-post-views
  * Description:       WordPress Post views counter
- * Version:           1.23.5
+ * Version:           1.23.6
  * Requires at least: 5.4
  * Requires PHP:      7.4
  * Tested up to:      7.1
