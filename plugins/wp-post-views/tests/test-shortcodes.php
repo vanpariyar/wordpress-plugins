@@ -47,4 +47,26 @@ class Test_Shortcodes extends WP_UnitTestCase {
 		$output = do_shortcode( '[WPPV-TOTAL-VIEWS-PER-POST-TYPE post_type="post"]' );
 		$this->assertEquals( '100', $output );
 	}
+
+	/**
+	 * Test [WPPV-TOTAL-VIEWS] does not output unescaped XSS from legacy entry_views meta.
+	 */
+	public function test_shortcode_total_views_sanitizes_xss_payload() {
+		$post_id = $this->factory->post->create();
+
+		// Simulate pre-existing un-sanitized meta stored prior to patch.
+		remove_filter( 'sanitize_post_meta_entry_views', 'absint' );
+		update_post_meta( $post_id, 'entry_views', '<script>alert(1)</script>' );
+		add_filter( 'sanitize_post_meta_entry_views', 'absint' );
+
+		global $post;
+		$post = get_post( $post_id );
+		setup_postdata( $post );
+
+		$output = do_shortcode( '[WPPV-TOTAL-VIEWS]' );
+		$this->assertEquals( '0', $output );
+		$this->assertStringNotContainsString( '<script>', $output );
+
+		wp_reset_postdata();
+	}
 }

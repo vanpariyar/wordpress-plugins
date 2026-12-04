@@ -81,4 +81,15 @@ class Test_Counter extends WP_UnitTestCase {
 		$total = $this->counter->get_total_views( 'post' );
 		$this->assertEquals( 30, $total );
 	}
+
+	/**
+	 * Test entry_views post meta is sanitized to a non-negative integer on save.
+	 */
+	public function test_entry_views_meta_sanitizes_xss_on_save() {
+		$post_id = $this->factory->post->create();
+
+		update_post_meta( $post_id, 'entry_views', '<script>alert(1)</script>' );
+
+		$this->assertEquals( '0', get_post_meta( $post_id, 'entry_views', true ) );
+	}
 }

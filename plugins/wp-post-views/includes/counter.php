@@ -35,6 +35,7 @@ class WP_Post_Views_Counter_Functions {
 		add_action( 'wp_ajax_wppv_counter', array( $this, 'ajax_functions' ) );
 		add_action( 'wp_ajax_nopriv_wppv_counter', array( $this, 'ajax_functions' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_scripts' ) );
+		add_filter( 'sanitize_post_meta_entry_views', 'absint' );
 	}
 
 	public function wppv_posts_column_views( $columns ) {
