@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name
+ * Main plugin file: defines the constants, loads the includes and starts the plugin.
  *
  * @package           WP Post Views
  * @author            Ronak J Vanpariya
@@ -49,7 +49,7 @@ require_once WP_POST_VIEW_PLUGIN_PATH . '/includes/blocks.php';
 register_activation_hook( __FILE__, array( 'Wp_post_view_settings', 'wppv_activation_hook' ) );
 
 /**
- * MAIN CLASS
+ * Starts the view counter and the settings screen.
  */
 class WP_Post_Views {
 
@@ -59,7 +59,7 @@ class WP_Post_Views {
 	 * @return void
 	 */
 	public function __construct() {
-		$WP_Post_Views_Counter_Functions = new WP_Post_Views_Counter_Functions();
+		new WP_Post_Views_Counter_Functions();
 		Wp_post_view_settings::settings_init();
 	}
 }
