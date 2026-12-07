@@ -220,14 +220,14 @@ class WP_Post_Views_Counter_Functions {
 
 	public function ajax_functions() {
 		if ( ! isset( $_POST['post_id'] ) || ! isset( $_POST['nonce'] ) ) {
-			wp_send_json_error( 'Missing parameters' );
+			wp_send_json_error( __( 'Missing parameters', 'wp-post-views' ) );
 		}
 
 		$post_id = intval( wp_unslash( $_POST['post_id'] ) );
 		$nonce   = sanitize_key( wp_unslash( $_POST['nonce'] ) );
 
 		if ( ! wp_verify_nonce( $nonce, 'wp-post-view-nonce' ) ) {
-			wp_send_json_error( 'Invalid nonce' );
+			wp_send_json_error( __( 'Invalid nonce', 'wp-post-views' ) );
 		}
 		$this->counter( $post_id );
 		wp_send_json_success( '1' );
