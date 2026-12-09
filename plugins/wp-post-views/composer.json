@@ -20,7 +20,8 @@
 	},
 	"scripts": {
 		"phpcs": "phpcs",
-		"phpcbf": "phpcbf"
+		"phpcbf": "phpcbf",
+		"test": "bash tests/run-tests.sh"
 	},
 	"config": {
 		"platform": {
