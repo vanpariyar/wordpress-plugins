@@ -26,7 +26,7 @@ class Wp_post_view_settings {
 	}
 
 	public static function wppv_api_add_admin_menu() {
-		add_options_page( 'Wp Post Views Settings', __( 'Wp Post Views Settings', 'wp-post-views' ), 'manage_options', 'settings-api-page', array( 'Wp_post_view_settings', 'wppv_api_options_page' ) );
+		add_options_page( __( 'Wp Post Views Settings', 'wp-post-views' ), __( 'Wp Post Views Settings', 'wp-post-views' ), 'manage_options', 'settings-api-page', array( 'Wp_post_view_settings', 'wppv_api_options_page' ) );
 	}
 
 	public static function wppv_api_settings_init() {
@@ -40,7 +40,7 @@ class Wp_post_view_settings {
 
 		add_settings_field(
 			'wppv_api_text_field_0',
-			__( 'Show post views coloumn', 'wp-post-views' ),
+			__( 'Show post views column', 'wp-post-views' ),
 			array( 'Wp_post_view_settings', 'wppv_show_views_callback' ),
 			'wppvPlugin',
 			'wppv_api_wppvPlugin_section'
@@ -101,7 +101,7 @@ class Wp_post_view_settings {
 	}
 
 	public static function wppv_api_settings_section_callback() {
-		echo esc_html__( 'This will show one extra coloumn in Post listing page which is show the counts', 'wp-post-views' );
+		echo esc_html__( 'This adds a column with the view counts to the post list screens', 'wp-post-views' );
 	}
 
 	public static function wppv_sanitize_settings( $input ) {
@@ -123,7 +123,7 @@ class Wp_post_view_settings {
 	public static function wppv_api_options_page() {
 		?>
 		<form action='options.php' method='post'>
-			<h2><?php esc_html_e( 'Wp post View All Settings Admin Page', 'wp-post-views' ); ?></h2>
+			<h2><?php esc_html_e( 'WP Post Views Settings', 'wp-post-views' ); ?></h2>
 			<?php
 			settings_fields( 'wppvPlugin' );
 			do_settings_sections( 'wppvPlugin' );
