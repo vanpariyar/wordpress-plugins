@@ -1,16 +1,32 @@
 <?php
 /**
  * Settings Helper Class
+ *
+ * @package WP Post Views
  */
 
+/**
+ * Registers the settings screen under Settings.
+ */
 class Wp_post_view_settings {
 
+	/**
+	 * Hook the settings screen into the admin.
+	 *
+	 * @return void
+	 */
 	public static function settings_init() {
 
 		add_action( 'admin_menu', array( 'Wp_post_view_settings', 'wppv_api_add_admin_menu' ) );
 
 		add_action( 'admin_init', array( 'Wp_post_view_settings', 'wppv_api_settings_init' ) );
 	}
+
+	/**
+	 * Save the default settings on first activation.
+	 *
+	 * @return void
+	 */
 	public static function wppv_activation_hook() {
 		if ( empty( get_option( 'wppv_api_settings' ) ) ) {
 			$options = array(
@@ -25,10 +41,20 @@ class Wp_post_view_settings {
 		}
 	}
 
+	/**
+	 * Add the settings page to the admin menu.
+	 *
+	 * @return void
+	 */
 	public static function wppv_api_add_admin_menu() {
 		add_options_page( 'Wp Post Views Settings', __( 'Wp Post Views Settings', 'wp-post-views' ), 'manage_options', 'settings-api-page', array( 'Wp_post_view_settings', 'wppv_api_options_page' ) );
 	}
 
+	/**
+	 * Register the setting, its section and its fields.
+	 *
+	 * @return void
+	 */
 	public static function wppv_api_settings_init() {
 		register_setting( 'wppvPlugin', 'wppv_api_settings', array( 'sanitize_callback' => array( 'Wp_post_view_settings', 'wppv_sanitize_settings' ) ) );
 		add_settings_section(
@@ -61,6 +87,11 @@ class Wp_post_view_settings {
 		);
 	}
 
+	/**
+	 * Print the checkbox that enables the Views column.
+	 *
+	 * @return void
+	 */
 	public static function wppv_show_views_callback() {
 		$options      = get_option( 'wppv_api_settings' );
 		$checkbox_val = empty( $options['wppv_api_text_field_0'] ) ? '' : $options['wppv_api_text_field_0'];
@@ -69,6 +100,11 @@ class Wp_post_view_settings {
 		<?php
 	}
 
+	/**
+	 * Print the checkbox that enables IP filtering.
+	 *
+	 * @return void
+	 */
 	public static function filter_on_ip_callback() {
 		$options      = get_option( 'wppv_api_settings' );
 		$checkbox_val = empty( $options['wppv_api_text_field_1'] ) ? '' : $options['wppv_api_text_field_1'];
@@ -77,6 +113,11 @@ class Wp_post_view_settings {
 		<?php
 	}
 
+	/**
+	 * Print one checkbox for each trackable post type.
+	 *
+	 * @return void
+	 */
 	public static function select_post_type_callback() {
 		$options      = get_option( 'wppv_api_settings' );
 		$checkbox_val = empty( $options['wppv_api_post_checkbox_1'] ) ? '' : $options['wppv_api_post_checkbox_1'];
@@ -85,25 +126,36 @@ class Wp_post_view_settings {
 			'_builtin' => false,
 		);
 		$post_types   = get_post_types( $args, 'objects' );
-		/* BUILT IN POST TYPE PAGE AND POST OPTION */
+		// Built-in Posts and Pages options come first.
 		?>
 		<label for="post"><?php esc_html_e( 'Posts', 'wp-post-views' ); ?> </label>
-		<input type='checkbox' name='wppv_api_settings[wppv_api_post_checkbox_1][post]' value="post" <?php checked( ( isset( $checkbox_val['post'] ) && 'post' == @$checkbox_val['post'] ), true ); ?>>
+		<input type='checkbox' name='wppv_api_settings[wppv_api_post_checkbox_1][post]' value="post" <?php checked( ( isset( $checkbox_val['post'] ) && 'post' === $checkbox_val['post'] ), true ); ?>>
 		<label for="page"><?php esc_html_e( 'Pages', 'wp-post-views' ); ?> </label>
-		<input type='checkbox' name='wppv_api_settings[wppv_api_post_checkbox_1][page]' value="page" <?php checked( ( isset( $checkbox_val['page'] ) && 'page' == @$checkbox_val['page'] ), true ); ?>>
+		<input type='checkbox' name='wppv_api_settings[wppv_api_post_checkbox_1][page]' value="page" <?php checked( ( isset( $checkbox_val['page'] ) && 'page' === $checkbox_val['page'] ), true ); ?>>
 		<?php
 		foreach ( $post_types as $post_type ) {
 			?>
 			<label for="<?php echo esc_attr( $post_type->name ); ?>"><?php echo esc_html( $post_type->label ); ?> </label>
-			<input type="checkbox" name="wppv_api_settings[wppv_api_post_checkbox_1][<?php echo esc_attr( $post_type->name ); ?>]" value="<?php echo esc_attr( $post_type->name ); ?>" id="<?php echo esc_attr( $post_type->name ); ?>" <?php checked( ( isset( $checkbox_val[ $post_type->name ] ) && $post_type->name == @$checkbox_val[ $post_type->name ] ), true ); ?>>
+			<input type="checkbox" name="wppv_api_settings[wppv_api_post_checkbox_1][<?php echo esc_attr( $post_type->name ); ?>]" value="<?php echo esc_attr( $post_type->name ); ?>" id="<?php echo esc_attr( $post_type->name ); ?>" <?php checked( ( isset( $checkbox_val[ $post_type->name ] ) && $post_type->name === $checkbox_val[ $post_type->name ] ), true ); ?>>
 			<?php
 		}
 	}
 
+	/**
+	 * Print the settings section description.
+	 *
+	 * @return void
+	 */
 	public static function wppv_api_settings_section_callback() {
 		echo esc_html__( 'This will show one extra coloumn in Post listing page which is show the counts', 'wp-post-views' );
 	}
 
+	/**
+	 * Sanitize the submitted settings.
+	 *
+	 * @param array $input Raw settings from the form.
+	 * @return array
+	 */
 	public static function wppv_sanitize_settings( $input ) {
 		$new_input = array();
 		if ( isset( $input['wppv_api_text_field_0'] ) ) {
@@ -120,6 +172,11 @@ class Wp_post_view_settings {
 		return $new_input;
 	}
 
+	/**
+	 * Print the settings page.
+	 *
+	 * @return void
+	 */
 	public static function wppv_api_options_page() {
 		?>
 		<form action='options.php' method='post'>
@@ -133,4 +190,3 @@ class Wp_post_view_settings {
 		<?php
 	}
 }
-?>
