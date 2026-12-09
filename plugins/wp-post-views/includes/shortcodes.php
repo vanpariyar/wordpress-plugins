@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 add_action( 'init', 'wppv_add_custom_shortcode' );
 function wppv_add_custom_shortcode() {
 	/**
