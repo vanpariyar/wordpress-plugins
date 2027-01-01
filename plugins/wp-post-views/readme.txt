@@ -62,6 +62,15 @@ Yes. Select any post types (Posts, Pages, Products, or custom post types) on the
 = How can I prevent duplicate views from the same visitor? =
 Enable **Views filter on IP** in **Settings → Wp Post Views Settings** so repeated views from the same IP address are not counted multiple times.
 
+= My site is behind a proxy or CDN. How does IP filtering work? =
+For security, the plugin only reads `REMOTE_ADDR`. If your server reports the proxy address there, return the visitor address from the header your trusted proxy sets, for example with Cloudflare:
+
+`add_filter( 'wppv_client_ip', function ( $ip ) {
+	return isset( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) : $ip;
+} );`
+
+Only do this when visitors cannot reach your server directly, otherwise the header can be faked.
+
 = How do I display the view count? =
 You have three options:
 1. Insert the **Post Views** Gutenberg block.
