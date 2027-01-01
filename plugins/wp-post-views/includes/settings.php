@@ -3,6 +3,10 @@
  * Settings Helper Class
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class Wp_post_view_settings {
 
 	public static function settings_init() {

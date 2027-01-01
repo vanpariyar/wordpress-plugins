@@ -12,7 +12,7 @@
  * Plugin URI:        https://github.com/vanpariyar/wp-post-views
  * Description:       WordPress Post views counter
  * Version:           1.23.6
- * Requires at least: 5.4
+ * Requires at least: 6.6
  * Requires PHP:      7.4
  * Tested up to:      7.1
  * Author:            Ronak J Vanpariya
@@ -24,8 +24,7 @@
  */
 
 // Make sure we don't expose any info if called directly.
-if ( ! function_exists( 'add_action' ) ) {
-	echo esc_html__( 'Hi there!  I\'m just a plugin, not much I can do when called directly.', 'wp-post-views' );
+if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 

@@ -3,6 +3,10 @@
  * Counter Functions.
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 class WP_Post_Views_Counter_Functions {
 	public $options;
 	public $meta_key;
