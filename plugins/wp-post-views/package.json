@@ -9,6 +9,8 @@
 		"lint:js": "wp-scripts lint-js",
 		"packages-update": "wp-scripts packages-update",
 		"start": "wp-scripts start",
+		"test": "bash tests/run-tests.sh",
+		"wp:start": "npx @wp-playground/cli server --auto-mount --login",
 		"docs:dev": "vitepress dev docs",
 		"docs:build": "vitepress build docs",
 		"docs:preview": "vitepress preview docs"
