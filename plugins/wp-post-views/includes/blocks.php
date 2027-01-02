@@ -1,6 +1,8 @@
 <?php
 /**
  * Gutenberg Blocks registration.
+ *
+ * @package WP Post Views
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -8,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Class WP_Post_Views_Blocks
+ * Registers and renders the Post Views block.
  */
 class WP_Post_Views_Blocks {
 
@@ -42,11 +44,9 @@ class WP_Post_Views_Blocks {
 	/**
 	 * Render callback for the Post Views block.
 	 *
-	 * @param array  $attributes Block attributes.
-	 * @param string $content Block content.
-	 * @return string
+	 * @return string Block markup, or an empty string outside a post.
 	 */
-	public function render_post_views_block( $attributes, $content ) {
+	public function render_post_views_block() {
 		$post_id = get_the_ID();
 		if ( ! $post_id ) {
 			return '';
