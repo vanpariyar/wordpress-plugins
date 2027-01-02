@@ -1,0 +1,102 @@
+# Copyright (C) 2026 Ronak J Vanpariya
+# This file is distributed under the GPL v2 or later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-07T12:56:49+01:00\n"
+"Project-Id-Version: WP Post Views 1.23.6\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wp-post-views\n"
+"X-Domain: wp-post-views\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: wp-post-views.php:11
+msgid "WP Post Views"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: wp-post-views.php:12
+msgid "https://github.com/vanpariyar/wp-post-views"
+msgstr ""
+
+#. Description of the plugin
+#: wp-post-views.php:13
+msgid "WordPress Post views counter"
+msgstr ""
+
+#. Author of the plugin
+#: wp-post-views.php:18
+msgid "Ronak J Vanpariya"
+msgstr ""
+
+#. Author URI of the plugin
+#: wp-post-views.php:19
+msgid "https://vanpariyar.github.io"
+msgstr ""
+
+#: includes/counter.php:44
+msgid "Views"
+msgstr ""
+
+#: includes/counter.php:223
+msgid "Missing parameters"
+msgstr ""
+
+#: includes/counter.php:230
+msgid "Invalid nonce"
+msgstr ""
+
+#: includes/settings.php:29
+msgid "Wp Post Views Settings"
+msgstr ""
+
+#: includes/settings.php:36
+msgid "Settings for WP Post Views"
+msgstr ""
+
+#: includes/settings.php:43
+msgid "Show post views column"
+msgstr ""
+
+#: includes/settings.php:50
+msgid "Views filter on IP (If checked multiple views will not count From same IP)"
+msgstr ""
+
+#: includes/settings.php:57
+msgid "Select your custom post type"
+msgstr ""
+
+#: includes/settings.php:90
+msgid "Posts"
+msgstr ""
+
+#: includes/settings.php:92
+msgid "Pages"
+msgstr ""
+
+#: includes/settings.php:104
+msgid "This adds a column with the view counts to the post list screens"
+msgstr ""
+
+#: includes/settings.php:126
+msgid "WP Post Views Settings"
+msgstr ""
+
+#: wp-post-views.php:28
+msgid "Hi there!  I'm just a plugin, not much I can do when called directly."
+msgstr ""
+
+#: build/blocks/post-views/block.json
+msgctxt "block title"
+msgid "Post Views"
+msgstr ""
+
+#: build/blocks/post-views/block.json
+msgctxt "block description"
+msgid "Display the number of views for the current post."
+msgstr ""
